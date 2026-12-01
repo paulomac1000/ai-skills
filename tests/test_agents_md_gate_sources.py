@@ -1114,3 +1114,18 @@ def test_gitlab_ci_script_invocations_are_command_sources(tmp_path: Path) -> Non
     assert row.classification == "task_entrypoint"
     assert row.counted is True
     assert not inventory.issues
+
+
+def test_default_budget_contract_is_explicit(tmp_path: Path) -> None:
+    """Independent contract check: current policy default is 96, not derived from the constant."""
+    from agents_md_types import MAX_GATE_FILES as _m
+
+    assert _m == 96  # explicit expected policy value
+    for count, expect_fail in ((64, False), (66, False), (96, False), (97, True)):
+        root = tmp_path / f"case_{count}"
+        root.mkdir()
+        for index in range(count):
+            _write_script(root, f"task_{index}.py", "if __name__ == '__main__':\n    pass\n")
+        inventory = classify_gate_sources(root, discover(root), limit=96)
+        assert inventory.count == count
+        assert (inventory.headroom < 0) is expect_fail

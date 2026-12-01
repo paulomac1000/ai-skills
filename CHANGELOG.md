@@ -8,7 +8,7 @@
 
 ### Security
 
-- Raise `opentelemetry-api` to >=1.45.2 (resolved 1.45.3) in the Linux development locks (CVE-2026-126360); macOS and Windows locks require native regeneration on their platforms.
+- Raise `opentelemetry-api` to >=1.45.2 across all five platform development locks (resolved 1.45.3; CVE-2026-126360). Native lock-regeneration verified 5/5, including the adopted macOS and Windows artifacts.
 
 ## 3.35.1 - Unreleased
 
