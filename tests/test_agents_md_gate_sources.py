@@ -20,6 +20,7 @@ from agents_md_gate_sources import (  # noqa: E402
 from agents_md_source_io import read_bounded  # noqa: E402
 from agents_md_source_types import MAX_CLASSIFIER_FILE_BYTES  # noqa: E402
 from audit_agents_md import _known_gate_commands_with_inventory  # noqa: E402
+from agents_md_types import MAX_GATE_FILES
 from discover_repository import discover  # noqa: E402
 
 STACK_HASSIO_PRE_FIX_REVISION = "414dd5467da6dfc42c537878925eb10246b6fb29"
@@ -522,7 +523,7 @@ def test_duplicate_module_references_count_one_entrypoint(tmp_path: Path) -> Non
 
 
 def test_actual_auditor_cli_reports_relocated_source_overflow(tmp_path: Path) -> None:
-    for index in range(63):
+    for index in range(MAX_GATE_FILES - 1):
         _write_script(tmp_path, f"task-{index}.py", "if __name__ == '__main__':\n    pass\n")
     module = tmp_path / ".agents/tools/validator.py"
     module.parent.mkdir(parents=True)
@@ -540,7 +541,7 @@ def test_actual_auditor_cli_reports_relocated_source_overflow(tmp_path: Path) ->
     assert completed.returncode == 1
     report = json.loads(completed.stdout)
     inventory = report["gate_source_inventory"]
-    assert inventory["count"] == 65
+    assert inventory["count"] == MAX_GATE_FILES + 1
     assert inventory["headroom"] == -1
     assert any(finding["code"] == "evidence.too-many-gate-sources" for finding in report["findings"])
 
@@ -566,7 +567,7 @@ def test_auditor_budget_cannot_be_evaded_by_relocating_invoked_module(
     tmp_path: Path,
 ) -> None:
     """The actual AGENTS audit counts relocated task code at the exact 64 cap."""
-    for index in range(63):
+    for index in range(MAX_GATE_FILES - 1):
         _write_script(
             tmp_path,
             f"task_{index}.py",
@@ -580,16 +581,16 @@ def test_auditor_budget_cannot_be_evaded_by_relocating_invoked_module(
     discovery = discover(tmp_path)
     _known, inventory, findings = _known_gate_commands_with_inventory(tmp_path, discovery)
 
-    assert inventory.count == 65
+    assert inventory.count == MAX_GATE_FILES + 1
     assert inventory.headroom == -1
     module_row = next(item for item in inventory.sources if item.path == ".agents/tools/validator.py")
     assert module_row.counted is True
     assert any(
-        finding.code == "evidence.too-many-gate-sources" and "Found 65" in finding.message for finding in findings
+        finding.code == "evidence.too-many-gate-sources" and f"Found {MAX_GATE_FILES + 1}" in finding.message for finding in findings
     )
 
 
-def _write_stack_hassio_migration_fixture(root: Path, *, moved: bool) -> str:
+def _write_stack_hassio_migration_fixture(root: Path, *, moved: bool, tasks: int = MAX_GATE_FILES - 1) -> str:
     task_dir = root / ".agents" / "tools" if moved else root / "scripts" / "maintenance"
     task_dir.mkdir(parents=True)
     helper = task_dir / "afds_report_output.py"
@@ -606,7 +607,7 @@ def _write_stack_hassio_migration_fixture(root: Path, *, moved: bool) -> str:
             validator.read_text(encoding="utf-8") + "\nif __name__ == '__main__':\n    write_report()\n",
             encoding="utf-8",
         )
-    for index in range(63):
+    for index in range(tasks):
         _write_script(
             root,
             f"task_{index}.py",
@@ -628,7 +629,7 @@ def test_stack_hassio_old_and_moved_entrypoints_have_equivalent_coverage(
     for variant in ("baseline", "relocated"):
         root = tmp_path / variant
         moved = variant == "relocated"
-        validator_path = _write_stack_hassio_migration_fixture(root, moved=moved)
+        validator_path = _write_stack_hassio_migration_fixture(root, moved=moved, tasks=63)
         inventory = classify_gate_sources(root, discover(root), limit=64)
         validator = next(item for item in inventory.sources if item.path == validator_path)
         helper_path = ".agents/tools/afds_report_output.py" if moved else "scripts/maintenance/afds_report_output.py"
@@ -653,10 +654,10 @@ def test_stack_hassio_relocation_cannot_turn_overflow_into_pass(
         moved = variant == "relocated"
         _write_stack_hassio_migration_fixture(root, moved=moved)
         _known, inventory, findings = _known_gate_commands_with_inventory(root, discover(root))
-        assert inventory.count == 65
+        assert inventory.count == MAX_GATE_FILES + 1
         assert inventory.headroom == -1
         assert any(
-            finding.code == "evidence.too-many-gate-sources" and "Found 65" in finding.message for finding in findings
+            finding.code == "evidence.too-many-gate-sources" and f"Found {MAX_GATE_FILES + 1}" in finding.message for finding in findings
         )
 
 
