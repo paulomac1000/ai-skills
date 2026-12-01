@@ -14,7 +14,7 @@ Use this reference when `audit_agents_md.py` reports the CI/task gate-source bud
 
 ## Canonical policy
 
-The canonical classifier is `tools/agents_md_gate_sources.py`. Its current policy revision is `agents-md-gate-sources-13`. Change that revision whenever classification semantics or the default budget change, and add a regression that distinguishes the old and new behavior.
+The canonical classifier is `tools/agents_md_gate_sources.py`. Its current policy revision is `agents-md-gate-sources-14`. Change that revision whenever classification semantics or the default budget change, and add a regression that distinguishes the old and new behavior.
 
 The budget applies to independently meaningful CI/task entrypoints, not to every file that happens to live under `scripts/` or have a script extension. The classifier counts:
 
@@ -68,3 +68,8 @@ Raising the limit solely to make a new file pass is not a supported remediation.
 The September 2026 `stack-hassio` incident is the motivating production case. Revision `414dd5467da6dfc42c537878925eb10246b6fb29` was immediately followed by `14496ffdfd2f05d81a7d89818e086e5e284c21c6`, whose change removed the obsolete `scripts/maintenance/finalize_pr10_bot_review.py` public check and explicitly restored the AGENTS audit under the 64-source limit without relaxing the safety cap.
 
 The regression fixture in `tests/test_agents_md_gate_sources.py` intentionally models that threshold shape rather than claiming that every historical path was a valid independent task. It proves the durable invariant: sixty-four real entrypoints plus an unreferenced helper remain at `count=64`, while a sixty-fifth real entrypoint produces negative headroom.
+
+## Budget revision history
+
+- `agents-md-gate-sources-13` (default budget 64): exhausted by stack-hassio 2026-12 (main at exactly 64/64; candidate 66/64 with two genuine entrypoints). See ai-skills #221 and stack-hassio PR #376.
+- `agents-md-gate-sources-14` (current, default budget 96): governed budget expansion per the #212 policy; classification, resource limits, path confinement, symlink rejection and non-execution behavior unchanged. Old-cap fixtures remain at explicit `limit=64` as historical-policy evidence.
