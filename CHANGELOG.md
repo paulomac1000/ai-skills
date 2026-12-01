@@ -1,6 +1,16 @@
 # Changelog
 
-## 3.35.1 - Unreleased
+## 3.36.0 - Unreleased
+
+### Changed
+
+- agents-md-architect: raise the AGENTS audit gate-source budget from 64 to 96 (policy revision `agents-md-gate-sources-14`); the previous hard cap left stack-hassio main at exactly 64/64 with zero headroom, and legitimate new entrypoints (a maintenance report generator and a native interpreter harness Makefile) pushed the final candidate to 66/64. Boundary tests are now derived from the limit constant; relocation negative controls and all resource/path/symlink/non-execution safety properties are unchanged.
+
+### Security
+
+- Raise `opentelemetry-api` to >=1.45.2 (resolved 1.45.3) in the Linux development locks (CVE-2026-126360); macOS and Windows locks require native regeneration on their platforms.
+
+## 3.35.1
 
 ### Fixed
 
