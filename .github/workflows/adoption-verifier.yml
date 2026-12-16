@@ -1,0 +1,120 @@
+name: adoption-verifier
+
+on:
+  workflow_dispatch:
+    inputs:
+      verifier_repository:
+        description: "OWNER/REPO of this verifier (must equal this repository)"
+        required: true
+      verifier_revision:
+        description: "full 40-hex commit of this verifier being executed"
+        required: true
+      candidate_repository:
+        description: "OWNER/REPO under assessment"
+        required: true
+      candidate_revision:
+        description: "full 40-hex assessed commit"
+        required: true
+      assessment_url:
+        description: "allowlisted https raw URL of an immutable assessment snapshot"
+        required: true
+      assessment_sha256:
+        description: "lowercase 64-hex sha256 of the assessment snapshot bytes"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adoption-verifier-${{ inputs.candidate_repository }}-${{ inputs.candidate_revision }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify external adoption
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out this verifier at its own immutable commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev-linux-x64-py313.lock
+
+      - name: Install the locked verifier toolchain
+        run: python scripts/install_locked.py
+
+      - name: Prove verifier identity and pin the assessment snapshot
+        env:
+          VERIFIER_REPOSITORY: ${{ inputs.verifier_repository }}
+          VERIFIER_REVISION: ${{ inputs.verifier_revision }}
+          ASSESSMENT_URL: ${{ inputs.assessment_url }}
+          ASSESSMENT_SHA256: ${{ inputs.assessment_sha256 }}
+        run: |
+          set -euo pipefail
+          python scripts/external_verifier_preflight.py \
+            --observed-repository "$GITHUB_REPOSITORY" \
+            --expected-repository "$VERIFIER_REPOSITORY" \
+            --observed-revision "$GITHUB_SHA" \
+            --expected-revision "$VERIFIER_REVISION" \
+            --url "$ASSESSMENT_URL" \
+            --sha256 "$ASSESSMENT_SHA256" \
+            --output "$RUNNER_TEMP/assessment-snapshot.yaml" \
+            --max-bytes 2097152 \
+            --timeout 30
+
+      - name: Fetch the candidate source at the exact revision
+        env:
+          CANDIDATE_REPOSITORY: ${{ inputs.candidate_repository }}
+          CANDIDATE_REVISION: ${{ inputs.candidate_revision }}
+        run: |
+          set -euo pipefail
+          candidate_root="$RUNNER_TEMP/candidate"
+          rm -rf "$candidate_root"
+          git init -q "$candidate_root"
+          git -C "$candidate_root" remote add origin "https://github.com/$CANDIDATE_REPOSITORY"
+          git -C "$candidate_root" fetch -q --depth 1 origin "$CANDIDATE_REVISION"
+          git -C "$candidate_root" checkout -q FETCH_HEAD
+          test "$(git -C "$candidate_root" rev-parse HEAD)" = "$CANDIDATE_REVISION"
+
+      - name: Prove the authority worktree is pristine
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+      - name: Verify provider-backed adoption and independent review
+        env:
+          CANDIDATE_REPOSITORY: ${{ inputs.candidate_repository }}
+          CANDIDATE_REVISION: ${{ inputs.candidate_revision }}
+          AUTHORITY_REPOSITORY: ${{ inputs.verifier_repository }}
+          AUTHORITY_REVISION: ${{ inputs.verifier_revision }}
+          AUTHORITY_WORKFLOW_PATH: .github/workflows/adoption-verifier.yml
+          MCP_EVIDENCE_READ_TOKEN: ${{ secrets.MCP_EVIDENCE_READ_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.MCP_EVIDENCE_READ_TOKEN || github.token }}
+        run: |
+          set -o pipefail
+          python scripts/validate_external_adoption_snapshot.py \
+            --assessment-snapshot "$RUNNER_TEMP/assessment-snapshot.yaml" \
+            --candidate-root "$RUNNER_TEMP/candidate" \
+            --candidate-repository "$CANDIDATE_REPOSITORY" \
+            --candidate-revision "$CANDIDATE_REVISION" \
+            --authority-root . \
+            --authority-repository "$AUTHORITY_REPOSITORY" \
+            --authority-revision "$AUTHORITY_REVISION" \
+            --authority-workflow-path "$AUTHORITY_WORKFLOW_PATH" \
+            --github-token-env GITHUB_TOKEN 2>&1 | tee verifier-receipt.txt
+
+      - name: Upload verifier receipt
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: adoption-verifier-receipt
+          path: verifier-receipt.txt
+          retention-days: 90
+          if-no-files-found: error
