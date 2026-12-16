@@ -1,0 +1,96 @@
+name: adoption-verifier
+
+on:
+  workflow_dispatch:
+    inputs:
+      verifier_repository:
+        description: "OWNER/REPO of this verifier (must equal this repository)"
+        required: true
+      verifier_revision:
+        description: "full 40-hex commit of this verifier being executed"
+        required: true
+      assessed_repository:
+        description: "OWNER/REPO under assessment"
+        required: true
+      assessed_revision:
+        description: "full 40-hex assessed commit"
+        required: true
+      assessment_url:
+        description: "https URL of the assessment YAML (raw.githubusercontent.com or gist.githubusercontent.com)"
+        required: true
+      assessment_sha256:
+        description: "sha256 hex digest of the assessment bytes supplied by the dispatcher"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Prove immutable verifier identity
+        run: |
+          set -euo pipefail
+          test "${{ github.repository }}" = "${{ inputs.verifier_repository }}" || { echo "verifier_repository mismatch: ${{ github.repository }}"; exit 2; }
+          test "${{ github.sha }}" = "${{ inputs.verifier_revision }}" || { echo "verifier_revision mismatch: ${{ github.sha }}"; exit 2; }
+
+      - name: Check out this verifier at its own immutable commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install verifier dependencies
+        run: python -m pip install --disable-pip-version-check pyyaml
+
+      - name: Fetch and verify the assessment (dispatcher-pinned digest)
+        env:
+          ASSESSMENT_URL: ${{ inputs.assessment_url }}
+          ASSESSMENT_SHA256: ${{ inputs.assessment_sha256 }}
+        run: |
+          set -euo pipefail
+          case "$ASSESSMENT_URL" in
+            https://raw.githubusercontent.com/*|https://gist.githubusercontent.com/*) ;;
+            *) echo "assessment_url host is not allowed"; exit 3 ;;
+          esac
+          curl -fsSL --proto '=https' --tlsv1.2 "$ASSESSMENT_URL" -o /tmp/assessment.yaml
+          echo "$ASSESSMENT_SHA256  /tmp/assessment.yaml" | sha256sum --check --strict
+          cp /tmp/assessment.yaml "$RUNNER_TEMP/migration-assessment.yaml"
+
+      - name: Fetch the assessed source at the exact revision
+        env:
+          ASSESSED_REPOSITORY: ${{ inputs.assessed_repository }}
+          ASSESSED_REVISION: ${{ inputs.assessed_revision }}
+        run: |
+          set -euo pipefail
+          echo "$ASSESSED_REVISION" | grep -Eq '^[0-9a-f]{40}$'
+          git init -q assessed
+          cd assessed
+          git remote add origin "https://github.com/$ASSESSED_REPOSITORY"
+          git fetch -q --depth 1 origin "$ASSESSED_REVISION"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$ASSESSED_REVISION"
+
+      - name: Run the canonical validator under this verifier's authority
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          python contracts/validate_adoption.py "$RUNNER_TEMP/migration-assessment.yaml" \
+            --repository-root assessed \
+            --skills-root skills \
+            --github-token-env GITHUB_TOKEN \
+            --require-approval 2>&1 | tee verifier-receipt.txt
+
+      - name: Upload verifier receipt
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: adoption-verifier-receipt
+          path: verifier-receipt.txt
+          retention-days: 90
