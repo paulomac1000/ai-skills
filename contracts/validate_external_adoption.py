@@ -120,6 +120,28 @@ def _load_candidate_mapping(
     return _mapping_from_text(text, relative, json_only=json_only)
 
 
+def _load_snapshot_mapping(path: Path) -> Mapping[str, Any]:
+    """Load a detached assessment snapshot retained as an immutable release artifact.
+
+    The reference contract permits an assessment that is "committed with the
+    implementation or retained as an immutable release artifact". A snapshot is
+    accepted only through this explicit opt-in; the dispatcher is responsible for
+    fetch safety and for pinning its digest, while every identity, catalog,
+    schema, provider and review binding below still applies unchanged.
+    """
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise ValueError(f"assessment snapshot cannot be read: {exc}") from exc
+    if len(raw) > MAX_DOCUMENT_BYTES:
+        raise ValueError(f"assessment snapshot exceeds {MAX_DOCUMENT_BYTES} bytes")
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError("assessment snapshot must be UTF-8") from exc
+    return _mapping_from_text(text, path.name)
+
+
 def _load_authority_mapping(
     root: Path,
     revision: str,
@@ -356,6 +378,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--authority-repository", required=True)
     parser.add_argument("--authority-revision", required=True)
     parser.add_argument("--authority-workflow-path", required=True)
+    parser.add_argument(
+        "--assessment-snapshot",
+        type=Path,
+        default=None,
+        help=(
+            "Detached assessment snapshot retained as an immutable release artifact. "
+            "The dispatcher must pin and verify its digest; candidate identity, catalog, "
+            "schema, provider evidence and review bindings are still enforced."
+        ),
+    )
     parser.add_argument("--github-token-env", default="GITHUB_TOKEN")
     parser.add_argument("--as-of", type=date.fromisoformat, default=date.today())
     args = parser.parse_args(argv)
@@ -374,7 +406,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             candidate_repository,
             candidate_revision,
         )
-        assessment = _load_candidate_mapping(candidate_root, candidate_revision, args.assessment)
+        if args.assessment_snapshot is not None:
+            assessment = _load_snapshot_mapping(args.assessment_snapshot)
+        else:
+            assessment = _load_candidate_mapping(candidate_root, candidate_revision, args.assessment)
         findings = validate_external_adoption(
             assessment,
             candidate_root=candidate_root,
