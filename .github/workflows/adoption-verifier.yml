@@ -21,6 +21,9 @@ on:
       assessment_sha256:
         description: "lowercase 64-hex sha256 of the assessment snapshot bytes"
         required: true
+      evidence_run_id:
+        description: "candidate CI run id that produced the exact wheel/image artifacts"
+        required: true
 
 permissions:
   contents: read
@@ -88,6 +91,23 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=normal)"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
+      - name: Materialize exact artifacts into a trusted root
+        env:
+          CANDIDATE_REPOSITORY: ${{ inputs.candidate_repository }}
+          CANDIDATE_REVISION: ${{ inputs.candidate_revision }}
+          EVIDENCE_RUN_ID: ${{ inputs.evidence_run_id }}
+          GITHUB_TOKEN: ${{ secrets.MCP_EVIDENCE_READ_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          python scripts/materialize_exact_artifacts.py \
+            --repository "$CANDIDATE_REPOSITORY" \
+            --run-id "$EVIDENCE_RUN_ID" \
+            --output-dir "$RUNNER_TEMP/artifacts" \
+            --artifact-name "wheel-$CANDIDATE_REVISION" \
+            --artifact-name "image-$CANDIDATE_REVISION" \
+            --place "wheel-$CANDIDATE_REVISION:evidence/dist" \
+            --place "image-$CANDIDATE_REVISION:evidence"
+
       - name: Verify provider-backed adoption and independent review
         env:
           CANDIDATE_REPOSITORY: ${{ inputs.candidate_repository }}
@@ -108,6 +128,7 @@ jobs:
             --authority-repository "$AUTHORITY_REPOSITORY" \
             --authority-revision "$AUTHORITY_REVISION" \
             --authority-workflow-path "$AUTHORITY_WORKFLOW_PATH" \
+            --artifact-root "$RUNNER_TEMP/artifacts" \
             --github-token-env GITHUB_TOKEN 2>&1 | tee verifier-receipt.txt
 
       - name: Upload verifier receipt

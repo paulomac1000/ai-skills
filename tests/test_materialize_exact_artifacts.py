@@ -1,0 +1,149 @@
+"""Exact-artifact materialization must refuse unsafe or unverifiable archives."""
+
+from __future__ import annotations
+
+import importlib.util
+import io
+import sys
+import zipfile
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+
+
+def _load() -> ModuleType:
+    spec = importlib.util.spec_from_file_location(
+        "materialize_exact_artifacts", SCRIPTS / "materialize_exact_artifacts.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+MATERIALIZE = _load()
+
+
+def _zip(tmp_path: Path, members: dict[str, bytes]) -> Path:
+    path = tmp_path / "artifact.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, data in members.items():
+            archive.writestr(name, data)
+    return path
+
+
+def test_valid_archive_extracts(tmp_path: Path) -> None:
+    archive = _zip(tmp_path, {"wheel.whl": b"wheel"})
+    written = MATERIALIZE.extract(archive, tmp_path / "out")
+    assert [p.name for p in written] == ["wheel.whl"]
+    assert (tmp_path / "out" / "wheel.whl").read_bytes() == b"wheel"
+
+
+@pytest.mark.parametrize("name", ["../escape.txt", "/absolute.txt", "nested/../../escape.txt"])
+def test_traversal_and_absolute_members_are_refused(tmp_path: Path, name: str) -> None:
+    archive = _zip(tmp_path, {name: b"x"})
+    with pytest.raises(ValueError, match="escapes"):
+        MATERIALIZE.extract(archive, tmp_path / "out")
+
+
+def test_symlink_member_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "artifact.zip"
+    info = zipfile.ZipInfo("link")
+    info.external_attr = (0o120777 << 16)
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(info, "target")
+    with pytest.raises(ValueError, match="symlink"):
+        MATERIALIZE.extract(path, tmp_path / "out")
+
+
+def test_duplicate_members_are_refused(tmp_path: Path) -> None:
+    path = tmp_path / "artifact.zip"
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("same.txt", b"1")
+        archive.writestr("same.txt", b"2")
+    with pytest.raises(ValueError, match="duplicated"):
+        MATERIALIZE.extract(path, tmp_path / "out")
+
+
+def test_member_count_is_bounded(tmp_path: Path) -> None:
+    members = {f"f{i}.bin": b"x" for i in range(MATERIALIZE.MAX_MEMBERS + 1)}
+    archive = _zip(tmp_path, members)
+    with pytest.raises(ValueError, match="members"):
+        MATERIALIZE.extract(archive, tmp_path / "out")
+
+
+def test_uncompressed_size_is_bounded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(MATERIALIZE, "MAX_UNCOMPRESSED_BYTES", 8)
+    archive = _zip(tmp_path, {"big.bin": b"x" * 32})
+    with pytest.raises(ValueError, match="expands"):
+        MATERIALIZE.extract(archive, tmp_path / "out")
+
+
+def test_missing_provider_digest_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        MATERIALIZE, "list_artifacts", lambda *a, **k: [{"name": "exact-wheel", "id": 1}]
+    )
+    with pytest.raises(ValueError, match="provider digest"):
+        MATERIALIZE.materialize("owner/repo", 1, "token", tmp_path / "out", names=["exact-wheel"])
+
+
+def test_missing_artifact_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(MATERIALIZE, "list_artifacts", lambda *a, **k: [])
+    with pytest.raises(ValueError, match="unavailable"):
+        MATERIALIZE.materialize("owner/repo", 1, "token", tmp_path / "out", names=["exact-wheel"])
+
+
+def test_digest_mismatch_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        MATERIALIZE,
+        "list_artifacts",
+        lambda *a, **k: [
+            {"name": "exact-wheel", "id": 7, "digest": "sha256:" + "0" * 64}
+        ],
+    )
+    monkeypatch.setattr(MATERIALIZE, "_get", lambda *a, **k: b"zip-bytes")
+    with pytest.raises(ValueError, match="digest mismatch"):
+        MATERIALIZE.materialize("owner/repo", 1, "token", tmp_path / "out", names=["exact-wheel"])
+
+
+def test_redirect_host_is_allowlisted() -> None:
+    handler = MATERIALIZE._AllowlistedRedirects()
+    request = __import__("urllib.request", fromlist=["Request"]).Request("https://api.github.com/x")
+    with pytest.raises(ValueError, match="allowlisted"):
+        handler.redirect_request(request, None, 302, "Found", {}, "https://evil.example/x")
+
+
+def test_placement_copies_single_member_to_assessment_relative_dir(tmp_path: Path) -> None:
+    root = tmp_path / "out"
+    member = root / "wheel-artifact" / "pkg-1.0.0-py3-none-any.whl"
+    member.parent.mkdir(parents=True)
+    member.write_bytes(b"wheel")
+    placed = MATERIALIZE._place_paths(["wheel-artifact:evidence/dist"], output_dir=root)
+    assert placed[0] == (root / "evidence" / "dist" / member.name).resolve()
+    assert placed[0].read_bytes() == b"wheel"
+
+
+def test_placement_escapes_are_refused(tmp_path: Path) -> None:
+    root = tmp_path / "out"
+    member = root / "wheel-artifact" / "a.whl"
+    member.parent.mkdir(parents=True)
+    member.write_bytes(b"x")
+    with pytest.raises(ValueError, match="escapes"):
+        MATERIALIZE._place_paths(["wheel-artifact:../escape"], output_dir=root)
+
+
+def test_placement_requires_exactly_one_member(tmp_path: Path) -> None:
+    root = tmp_path / "out"
+    directory = root / "wheel-artifact"
+    directory.mkdir(parents=True)
+    (directory / "a.whl").write_bytes(b"a")
+    (directory / "b.whl").write_bytes(b"b")
+    with pytest.raises(ValueError, match="exactly one file"):
+        MATERIALIZE._place_paths(["wheel-artifact:evidence/dist"], output_dir=root)
