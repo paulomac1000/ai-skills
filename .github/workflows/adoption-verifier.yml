@@ -15,10 +15,6 @@ on:
       candidate_revision:
         description: "full 40-hex assessed commit"
         required: true
-      assessment_path:
-        description: "repository-relative assessment path inside the candidate Git object (used when no snapshot is supplied)"
-        required: false
-        default: adoption-assessment.yaml
       assessment_url:
         description: "allowlisted https raw URL of an immutable assessment snapshot (optional)"
         required: false
@@ -89,7 +85,6 @@ jobs:
 
       - name: Verify provider-backed adoption and independent review
         env:
-          ASSESSMENT_PATH: ${{ inputs.assessment_path }}
           CANDIDATE_REPOSITORY: ${{ inputs.candidate_repository }}
           CANDIDATE_REVISION: ${{ inputs.candidate_revision }}
           AUTHORITY_REPOSITORY: ${{ inputs.verifier_repository }}
@@ -99,7 +94,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.MCP_EVIDENCE_READ_TOKEN || github.token }}
         run: |
           set -o pipefail
-          python contracts/validate_external_adoption.py "$ASSESSMENT_PATH" \
+          python scripts/validate_external_adoption_snapshot.py \
+            --assessment-snapshot "$RUNNER_TEMP/assessment-snapshot.yaml" \
             --candidate-root candidate \
             --candidate-repository "$CANDIDATE_REPOSITORY" \
             --candidate-revision "$CANDIDATE_REVISION" \
@@ -107,7 +103,6 @@ jobs:
             --authority-repository "$AUTHORITY_REPOSITORY" \
             --authority-revision "$AUTHORITY_REVISION" \
             --authority-workflow-path "$AUTHORITY_WORKFLOW_PATH" \
-            --assessment-snapshot "$RUNNER_TEMP/assessment-snapshot.yaml" \
             --github-token-env GITHUB_TOKEN 2>&1 | tee verifier-receipt.txt
 
       - name: Upload verifier receipt
