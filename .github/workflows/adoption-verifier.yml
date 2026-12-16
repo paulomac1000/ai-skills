@@ -16,13 +16,11 @@ on:
         description: "full 40-hex assessed commit"
         required: true
       assessment_url:
-        description: "allowlisted https raw URL of an immutable assessment snapshot (optional)"
-        required: false
-        default: ""
+        description: "allowlisted https raw URL of an immutable assessment snapshot"
+        required: true
       assessment_sha256:
-        description: "lowercase 64-hex sha256 of the assessment snapshot bytes (required with assessment_url)"
-        required: false
-        default: ""
+        description: "lowercase 64-hex sha256 of the assessment snapshot bytes"
+        required: true
 
 permissions:
   contents: read
@@ -76,12 +74,19 @@ jobs:
           CANDIDATE_REVISION: ${{ inputs.candidate_revision }}
         run: |
           set -euo pipefail
-          git init -q candidate
-          cd candidate
-          git remote add origin "https://github.com/$CANDIDATE_REPOSITORY"
-          git fetch -q --depth 1 origin "$CANDIDATE_REVISION"
-          git checkout -q FETCH_HEAD
-          test "$(git rev-parse HEAD)" = "$CANDIDATE_REVISION"
+          candidate_root="$RUNNER_TEMP/candidate"
+          rm -rf "$candidate_root"
+          git init -q "$candidate_root"
+          git -C "$candidate_root" remote add origin "https://github.com/$CANDIDATE_REPOSITORY"
+          git -C "$candidate_root" fetch -q --depth 1 origin "$CANDIDATE_REVISION"
+          git -C "$candidate_root" checkout -q FETCH_HEAD
+          test "$(git -C "$candidate_root" rev-parse HEAD)" = "$CANDIDATE_REVISION"
+
+      - name: Prove the authority worktree is pristine
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
       - name: Verify provider-backed adoption and independent review
         env:
@@ -96,7 +101,7 @@ jobs:
           set -o pipefail
           python scripts/validate_external_adoption_snapshot.py \
             --assessment-snapshot "$RUNNER_TEMP/assessment-snapshot.yaml" \
-            --candidate-root candidate \
+            --candidate-root "$RUNNER_TEMP/candidate" \
             --candidate-repository "$CANDIDATE_REPOSITORY" \
             --candidate-revision "$CANDIDATE_REVISION" \
             --authority-root . \
