@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.37.0 - Unreleased
+
+### Changed
+
+- contracts: `validate_document` and the external adoption entrypoints accept an optional trusted `artifact_root`, so a verifier can materialize exact wheel/image bytes in its own confined root while the immutable candidate checkout stays pristine. The assessment cannot choose the root, and every existing caller keeps the repository root by default.
+
 ## 3.36.0 - Unreleased
 
 ### Changed

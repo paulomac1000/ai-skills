@@ -741,6 +741,26 @@ def _path_digest(path: Path) -> str:
     return f"sha256:{digest.hexdigest()}"
 
 
+def _artifact_base(repository_root: Path, artifact_root: Path | None) -> Path:
+    """Return the confined root that holds materialized exact artifacts.
+
+    The candidate source checkout must stay pristine, so a trusted verifier that
+    materializes exact wheel/image bytes supplies a separate root. The assessment
+    can never choose it: it is an entrypoint argument under verifier control.
+    """
+    if artifact_root is None:
+        return repository_root
+    if artifact_root.is_symlink():
+        raise ValueError("artifact root must not be a symlink")
+    try:
+        base = artifact_root.resolve(strict=True)
+    except OSError as exc:
+        raise ValueError(f"artifact root is not readable: {exc}") from exc
+    if not base.is_dir():
+        raise ValueError("artifact root must be an existing directory")
+    return base
+
+
 def _validate_artifacts(
     assessment: Mapping[str, Any],
     revision: str,
@@ -749,6 +769,7 @@ def _validate_artifacts(
     repository: str,
     repository_root: Path,
     verifier: EvidenceVerifier | None,
+    artifact_root: Path | None = None,
 ) -> None:
     verification = _mapping(assessment.get("artifact_verification"), "artifact_verification", findings)
     exact_revision = _text(verification.get("exact_revision"), "artifact_verification.exact_revision", findings)
@@ -778,7 +799,8 @@ def _validate_artifacts(
         if artifact.get("result") != "passed":
             findings.append(Finding(f"{location}.result", "must be passed"))
 
-        candidate = _safe_repository_path(repository_root, path_text) if path_text else None
+        artifact_base = _artifact_base(repository_root, artifact_root)
+        candidate = _safe_repository_path(artifact_base, path_text) if path_text else None
         if candidate is None:
             findings.append(Finding(f"{location}.path", "must be a repository-relative path without symlinks"))
         elif not os.path.lexists(candidate):
@@ -882,6 +904,7 @@ def validate_document(
     as_of: date,
     schema: Mapping[str, Any] | None = None,
     repository_root: Path = ROOT,
+    artifact_root: Path | None = None,
     evidence_verifier: EvidenceVerifier | None = None,
     implementation_payloads: Mapping[str, str] | None = None,
 ) -> list[Finding]:
@@ -1075,6 +1098,7 @@ def validate_document(
         repository=repository,
         repository_root=repository_root,
         verifier=verifier,
+        artifact_root=artifact_root,
     )
     _validate_mcp_extension(
         assessment,

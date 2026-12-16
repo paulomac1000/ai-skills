@@ -52,6 +52,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--authority-repository", required=True)
     parser.add_argument("--authority-revision", required=True)
     parser.add_argument("--authority-workflow-path", required=True)
+    parser.add_argument("--artifact-root", type=Path, default=None)
     parser.add_argument("--github-token-env", default="GITHUB_TOKEN")
     parser.add_argument("--as-of", type=date.fromisoformat, default=date.today())
     args = parser.parse_args(argv)
@@ -83,6 +84,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             authority_workflow_path=args.authority_workflow_path,
             token=token,
             as_of=args.as_of,
+            artifact_root=args.artifact_root,
         )
     except (OSError, ValueError) as exc:
         print(f"ERROR: snapshot adoption validation could not start: {exc}", file=sys.stderr)

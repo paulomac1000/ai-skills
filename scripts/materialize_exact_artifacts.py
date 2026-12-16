@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Materialize provider-pinned exact artifacts into a trusted root.
+
+Downloads GitHub Actions artifacts for one candidate run, verifies the provider
+digest of each archive, and extracts bounded, traversal-free members into a
+verifier-controlled directory. Redirects are followed only to GitHub-owned
+storage hosts; the provider token is never sent to any other origin.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import sys
+import zipfile
+from collections.abc import Sequence
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+API_ROOT = "https://api.github.com"
+ALLOWED_REDIRECT_HOSTS = frozenset(
+    {"api.github.com", "objects.githubusercontent.com", "github.com", "codeload.github.com"}
+)
+MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024
+MAX_UNCOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024
+MAX_MEMBERS = 64
+
+
+class _AllowlistedRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        host = urlparse(newurl).hostname
+        if host not in ALLOWED_REDIRECT_HOSTS:
+            raise ValueError(f"artifact redirect host is not allowlisted: {host}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _get(url: str, token: str, *, accept: str, limit: int | None = None) -> bytes:
+    request = Request(url, headers={"Authorization": f"Bearer {token}", "Accept": accept})
+    with build_opener(_AllowlistedRedirects()).open(request, timeout=60) as response:  # noqa: S310
+        payload = response.read(limit + 1) if limit is not None else response.read()
+    if limit is not None and len(payload) > limit:
+        raise ValueError(f"response exceeds {limit} bytes")
+    return payload
+
+
+def list_artifacts(repository: str, run_id: int, token: str) -> list[dict[str, object]]:
+    payload = _get(
+        f"{API_ROOT}/repos/{repository}/actions/runs/{run_id}/artifacts?per_page=100",
+        token,
+        accept="application/vnd.github+json",
+    )
+    document = json.loads(payload)
+    artifacts = document.get("artifacts")
+    if not isinstance(artifacts, list):
+        raise ValueError("artifact listing has no artifacts array")
+    return artifacts
+
+
+def _safe_members(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
+    members = archive.infolist()
+    if len(members) > MAX_MEMBERS:
+        raise ValueError(f"archive has more than {MAX_MEMBERS} members")
+    seen: set[str] = set()
+    total = 0
+    for member in members:
+        name = member.filename
+        pure = Path(name)
+        if pure.is_absolute() or ".." in pure.parts:
+            raise ValueError(f"archive member escapes the root: {name}")
+        if member.is_dir():
+            continue
+        if (member.external_attr >> 16) & 0o170000 == 0o120000:
+            raise ValueError(f"archive member is a symlink: {name}")
+        if name in seen:
+            raise ValueError(f"archive member is duplicated: {name}")
+        seen.add(name)
+        total += member.file_size
+    if total > MAX_UNCOMPRESSED_BYTES:
+        raise ValueError(f"archive expands beyond {MAX_UNCOMPRESSED_BYTES} bytes")
+    return members
+
+
+def extract(archive_path: Path, output_dir: Path) -> list[Path]:
+    written: list[Path] = []
+    with zipfile.ZipFile(archive_path) as archive:
+        for member in _safe_members(archive):
+            if member.is_dir():
+                continue
+            target = (output_dir / member.filename).resolve()
+            if not target.is_relative_to(output_dir.resolve()):
+                raise ValueError(f"archive member escapes the root: {member.filename}")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.open(member) as src, target.open("wb") as dst:
+                remaining = MAX_UNCOMPRESSED_BYTES
+                while chunk := src.read(1024 * 1024):
+                    remaining -= len(chunk)
+                    if remaining < 0:
+                        raise ValueError("archive expands beyond the byte limit")
+                    dst.write(chunk)
+            written.append(target)
+    return written
+
+
+def _place_paths(placed: list[str], *, output_dir: Path) -> list[Path]:
+    """Copy singly-extracted members into assessment-relative directories."""
+    placed_paths: list[Path] = []
+    for spec in placed:
+        artifact_name, separator, relative = spec.partition(":")
+        if not separator or not relative:
+            raise ValueError(f"invalid placement spec: {spec}")
+        destination = (output_dir / relative).resolve()
+        if not destination.is_relative_to(output_dir.resolve()):
+            raise ValueError(f"placement escapes the artifact root: {spec}")
+        source_dir = output_dir / artifact_name
+        files = [p for p in source_dir.rglob("*") if p.is_file()] if source_dir.is_dir() else []
+        if len(files) != 1:
+            raise ValueError(f"artifact {artifact_name} must contain exactly one file")
+        destination.mkdir(parents=True, exist_ok=True)
+        target = destination / files[0].name
+        target.write_bytes(files[0].read_bytes())
+        placed_paths.append(target)
+    return placed_paths
+
+
+def materialize(
+    repository: str,
+    run_id: int,
+    token: str,
+    output_dir: Path,
+    *,
+    names: Sequence[str],
+    placed: Sequence[str] = (),
+) -> list[dict[str, object]]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    selected = [a for a in list_artifacts(repository, run_id, token) if a.get("name") in names]
+    found = {str(a.get("name")) for a in selected}
+    missing = sorted(set(names) - found)
+    if missing:
+        raise ValueError(f"required artifacts are unavailable: {missing}")
+    receipts: list[dict[str, object]] = []
+    for artifact in selected:
+        digest = str(artifact.get("digest") or "")
+        if not digest.startswith("sha256:"):
+            raise ValueError(f"artifact {artifact.get('name')} has no provider digest")
+        archive = output_dir / f"{artifact['id']}.zip"
+        archive.write_bytes(
+            _get(
+                f"{API_ROOT}/repos/{repository}/actions/artifacts/{artifact['id']}/zip",
+                token,
+                accept="application/vnd.github+json",
+                limit=MAX_ARCHIVE_BYTES,
+            )
+        )
+        observed = "sha256:" + hashlib.sha256(archive.read_bytes()).hexdigest()
+        if observed != digest:
+            raise ValueError(f"artifact {artifact.get('name')} digest mismatch")
+        member_root = output_dir / str(artifact.get("name"))
+        member_root.mkdir(parents=True, exist_ok=True)
+        extract(archive, member_root)
+        archive.unlink()
+        receipts.append({"name": artifact.get("name"), "id": artifact.get("id"), "digest": digest})
+    if placed:
+        receipts.append({"placed": [str(p) for p in _place_paths(list(placed), output_dir=output_dir)]})
+    return receipts
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--repository", required=True)
+    parser.add_argument("--run-id", type=int, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--artifact-name", action="append", default=[], required=True)
+    parser.add_argument("--place", action="append", default=[])
+    parser.add_argument("--token-env", default="GITHUB_TOKEN")
+    args = parser.parse_args(argv)
+    token = os.environ.get(args.token_env, "")
+    if not token:
+        parser.error(f"token environment variable {args.token_env} is not set")
+    try:
+        receipts = materialize(
+            args.repository,
+            args.run_id,
+            token,
+            args.output_dir,
+            names=args.artifact_name,
+            placed=args.place,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"ERROR: artifact materialization refused: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(receipts, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
