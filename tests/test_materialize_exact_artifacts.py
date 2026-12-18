@@ -120,6 +120,24 @@ def test_redirect_host_is_allowlisted() -> None:
         handler.redirect_request(request, None, 302, "Found", {}, "https://evil.example/x")
 
 
+def test_redirect_to_signed_storage_drops_the_provider_credential() -> None:
+    """A signed storage URL must never receive the provider Authorization header."""
+    from urllib.request import Request
+
+    handler = MATERIALIZE._AllowlistedRedirects()
+    request = Request(
+        "https://api.github.com/repos/o/r/actions/artifacts/1/zip",
+        headers={"Authorization": "Bearer provider-secret"},
+    )
+    redirected = handler.redirect_request(
+        request, None, 302, "Found", {}, "https://objects.githubusercontent.com/signed?x=1"
+    )
+
+    assert redirected is not None
+    assert "Authorization" not in redirected.headers
+    assert "Authorization" not in redirected.unredirected_hdrs
+
+
 def test_placement_copies_single_member_to_assessment_relative_dir(tmp_path: Path) -> None:
     root = tmp_path / "out"
     member = root / "wheel-artifact" / "pkg-1.0.0-py3-none-any.whl"

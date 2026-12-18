@@ -31,11 +31,22 @@ MAX_MEMBERS = 64
 
 
 class _AllowlistedRedirects(HTTPRedirectHandler):
+    """Follow only allowlisted hosts and never carry the provider credential on.
+
+    GitHub answers an artifact request with a redirect to a signed storage URL
+    that does not need — and must not receive — the provider token. Dropping the
+    header on every hop keeps the credential scoped to the API request itself.
+    """
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
         host = urlparse(newurl).hostname
         if host not in ALLOWED_REDIRECT_HOSTS:
             raise ValueError(f"artifact redirect host is not allowlisted: {host}")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None:
+            redirected.remove_header("Authorization")
+            redirected.unredirected_hdrs.pop("Authorization", None)
+        return redirected
 
 
 def _get(url: str, token: str, *, accept: str, limit: int | None = None) -> bytes:
