@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib.util
-import io
 import sys
 import zipfile
 from pathlib import Path
@@ -56,7 +55,7 @@ def test_traversal_and_absolute_members_are_refused(tmp_path: Path, name: str) -
 def test_symlink_member_is_refused(tmp_path: Path) -> None:
     path = tmp_path / "artifact.zip"
     info = zipfile.ZipInfo("link")
-    info.external_attr = (0o120777 << 16)
+    info.external_attr = 0o120777 << 16
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr(info, "target")
     with pytest.raises(ValueError, match="symlink"):
@@ -87,9 +86,7 @@ def test_uncompressed_size_is_bounded(tmp_path: Path, monkeypatch: pytest.Monkey
 
 
 def test_missing_provider_digest_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(
-        MATERIALIZE, "list_artifacts", lambda *a, **k: [{"name": "exact-wheel", "id": 1}]
-    )
+    monkeypatch.setattr(MATERIALIZE, "list_artifacts", lambda *a, **k: [{"name": "exact-wheel", "id": 1}])
     with pytest.raises(ValueError, match="provider digest"):
         MATERIALIZE.materialize("owner/repo", 1, "token", tmp_path / "out", names=["exact-wheel"])
 
@@ -104,9 +101,7 @@ def test_digest_mismatch_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(
         MATERIALIZE,
         "list_artifacts",
-        lambda *a, **k: [
-            {"name": "exact-wheel", "id": 7, "digest": "sha256:" + "0" * 64}
-        ],
+        lambda *a, **k: [{"name": "exact-wheel", "id": 7, "digest": "sha256:" + "0" * 64}],
     )
     monkeypatch.setattr(MATERIALIZE, "_get", lambda *a, **k: b"zip-bytes")
     with pytest.raises(ValueError, match="digest mismatch"):
@@ -143,9 +138,7 @@ def test_api_origin_redirect_keeps_the_credential_and_bad_origins_are_refused() 
     from urllib.request import Request
 
     handler = MATERIALIZE._AllowlistedRedirects()
-    request = Request(
-        "https://api.github.com/x", headers={"Authorization": "Bearer provider-secret"}
-    )
+    request = Request("https://api.github.com/x", headers={"Authorization": "Bearer provider-secret"})
 
     same_origin = handler.redirect_request(
         request, None, 302, "Found", {}, "https://api.github.com/repos/o/r/artifacts"
@@ -203,9 +196,7 @@ def test_multi_member_artifact_requires_and_honours_member_selection(tmp_path: P
     with pytest.raises(ValueError, match="exactly one file"):
         MATERIALIZE._place_paths(["wheel-artifact:evidence/dist"], output_dir=root)
 
-    placed = MATERIALIZE._place_paths(
-        ["wheel-artifact:dist/pkg-1.0.0-py3-none-any.whl:evidence/dist"], output_dir=root
-    )
+    placed = MATERIALIZE._place_paths(["wheel-artifact:dist/pkg-1.0.0-py3-none-any.whl:evidence/dist"], output_dir=root)
     assert placed[0] == (root / "evidence" / "dist" / "pkg-1.0.0-py3-none-any.whl").resolve()
     assert placed[0].read_bytes() == b"wheel"
     with pytest.raises(ValueError, match="needs exactly one match"):
