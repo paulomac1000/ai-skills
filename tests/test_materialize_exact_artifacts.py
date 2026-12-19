@@ -196,8 +196,49 @@ def test_multi_member_artifact_requires_and_honours_member_selection(tmp_path: P
     with pytest.raises(ValueError, match="exactly one file"):
         MATERIALIZE._place_paths(["wheel-artifact:evidence/dist"], output_dir=root)
 
-    placed = MATERIALIZE._place_paths(["wheel-artifact:dist/pkg-1.0.0-py3-none-any.whl:evidence/dist"], output_dir=root)
+    placed = MATERIALIZE._place_paths(
+        ["wheel-artifact:dist/pkg-1.0.0-py3-none-any.whl=>evidence/dist"], output_dir=root
+    )
     assert placed[0] == (root / "evidence" / "dist" / "pkg-1.0.0-py3-none-any.whl").resolve()
     assert placed[0].read_bytes() == b"wheel"
     with pytest.raises(ValueError, match="needs exactly one match"):
-        MATERIALIZE._place_paths(["wheel-artifact:dist/other.whl:evidence/dist"], output_dir=root)
+        MATERIALIZE._place_paths(["wheel-artifact:dist/other.whl=>evidence/dist"], output_dir=root)
+
+
+def test_source_directory_and_selector_containment(tmp_path: Path) -> None:
+    root = tmp_path / "out"
+    (root / "selected").mkdir(parents=True)
+    (root / "selected" / "artifact.bin").write_bytes(b"ok")
+    (root / "outside.txt").write_bytes(b"secret")
+    (root / "other").mkdir()
+    (root / "other" / "artifact.bin").write_bytes(b"other")
+
+    # The artifact must be one selected from this provider run.
+    with pytest.raises(ValueError, match="not materialized"):
+        MATERIALIZE._place_paths(
+            ["selected:artifact.bin=>evidence"],
+            output_dir=root,
+            artifact_names=frozenset({"different"}),
+        )
+    # Parent traversal, absolute paths and separators in the artifact name fail.
+    for spec in ("..:outside.txt=>evidence", "/etc:passwd=>evidence", "a/b:artifact.bin=>evidence"):
+        with pytest.raises(ValueError):
+            MATERIALIZE._place_paths([spec], output_dir=root)
+    # A destination containing the reserved separator is refused, not reinterpreted.
+    # A colon in the destination stays part of the destination, never a member.
+    placed = MATERIALIZE._place_paths(
+        ["selected:artifact.bin=>evidence:v1"], output_dir=root, artifact_names=frozenset({"selected"})
+    )
+    assert placed[0] == (root / "evidence:v1" / "artifact.bin").resolve()
+    placed[0].unlink()
+    (root / "evidence:v1").rmdir()
+
+    # A symlink inside the artifact source is refused.
+    link = root / "selected" / "link.bin"
+    link.symlink_to(root / "outside.txt")
+    with pytest.raises(ValueError, match="symlink"):
+        MATERIALIZE._place_paths(
+            ["selected:artifact.bin=>evidence"],
+            output_dir=root,
+            artifact_names=frozenset({"selected"}),
+        )

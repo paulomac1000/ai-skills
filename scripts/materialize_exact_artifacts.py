@@ -125,31 +125,52 @@ def extract(archive_path: Path, output_dir: Path) -> list[Path]:
     return written
 
 
-def _place_paths(placed: list[str], *, output_dir: Path) -> list[Path]:
+def _place_paths(
+    placed: list[str],
+    *,
+    output_dir: Path,
+    artifact_names: frozenset[str] | None = None,
+) -> list[Path]:
     """Copy extracted members into assessment-relative directories.
 
     A placement spec is either ``artifact:destination`` when the artifact holds
-    exactly one file, or ``artifact:member-path:destination`` to select one
-    member out of a multi-file artifact (for example the wheel out of a wheel
-    artifact that also carries checksums and metadata).
+    exactly one file, or ``artifact:member-path=>destination`` to select one
+    member out of a multi-file artifact. The two forms cannot be confused: the
+    member form always carries the ``=>`` separator, so a destination containing
+    a colon is still a destination. The artifact name must name an artifact
+    extracted from the selected provider run, and the source directory must stay
+    inside the trusted artifact root.
     """
+    root = output_dir.resolve()
     placed_paths: list[Path] = []
     for spec in placed:
-        parts = spec.split(":", 2)
-        artifact_name = parts[0]
-        if len(parts) == 2:
-            member_name, destination_part = None, parts[1]
-        elif len(parts) == 3:
-            member_name, destination_part = parts[1], parts[2]
+        artifact_name, separator, rest = spec.partition(":")
+        if not separator or not rest:
+            raise ValueError(f"invalid placement spec: {spec}")
+        if "=>" in rest:
+            member_name, _, destination_part = rest.partition("=>")
         else:
+            member_name, destination_part = None, rest
+        if not artifact_name or not destination_part:
             raise ValueError(f"invalid placement spec: {spec}")
-        if not destination_part:
-            raise ValueError(f"invalid placement spec: {spec}")
-        destination = (output_dir / destination_part).resolve()
-        if not destination.is_relative_to(output_dir.resolve()):
+        if ":" in artifact_name or (member_name is not None and "=>" in member_name):
+            raise ValueError(f"placement spec uses a reserved separator: {spec}")
+        if "/" in artifact_name or "\\" in artifact_name or artifact_name in {".", ".."}:
+            raise ValueError(f"artifact name escapes the artifact root: {artifact_name!r}")
+        if artifact_names is not None and artifact_name not in artifact_names:
+            raise ValueError(f"artifact {artifact_name!r} was not materialized from this run")
+        destination = (root / destination_part).resolve()
+        if not destination.is_relative_to(root):
             raise ValueError(f"placement escapes the artifact root: {spec}")
-        source_dir = output_dir / artifact_name
-        files = [p for p in source_dir.rglob("*") if p.is_file()] if source_dir.is_dir() else []
+        source_dir = (root / artifact_name).resolve()
+        if source_dir == root or not source_dir.is_relative_to(root) or not source_dir.is_dir():
+            raise ValueError(f"artifact source escapes the artifact root: {artifact_name!r}")
+        files = []
+        for candidate in source_dir.rglob("*"):
+            if candidate.is_symlink():
+                raise ValueError(f"artifact {artifact_name} contains a symlink")
+            if candidate.is_file():
+                files.append(candidate)
         if member_name is not None:
             relative_names = {p.relative_to(source_dir).as_posix(): p for p in files}
             if any(ch in member_name for ch in "*?["):
@@ -167,7 +188,9 @@ def _place_paths(placed: list[str], *, output_dir: Path) -> list[Path]:
                 "name the member as artifact:member:destination"
             )
         destination.mkdir(parents=True, exist_ok=True)
-        target = destination / files[0].name
+        target = (destination / files[0].name).resolve()
+        if not target.is_relative_to(root):
+            raise ValueError(f"placement escapes the artifact root: {spec}")
         target.write_bytes(files[0].read_bytes())
         placed_paths.append(target)
     return placed_paths
@@ -211,7 +234,10 @@ def materialize(
         archive.unlink()
         receipts.append({"name": artifact.get("name"), "id": artifact.get("id"), "digest": digest})
     if placed:
-        receipts.append({"placed": [str(p) for p in _place_paths(list(placed), output_dir=output_dir)]})
+        extracted = frozenset(str(a.get("name")) for a in selected)
+        receipts.append(
+            {"placed": [str(p) for p in _place_paths(list(placed), output_dir=output_dir, artifact_names=extracted)]}
+        )
     return receipts
 
 

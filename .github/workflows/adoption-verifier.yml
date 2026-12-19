@@ -105,8 +105,8 @@ jobs:
             --output-dir "$RUNNER_TEMP/artifacts" \
             --artifact-name "wheel-$CANDIDATE_REVISION" \
             --artifact-name "image-$CANDIDATE_REVISION" \
-            --place "wheel-$CANDIDATE_REVISION:dist/*.whl:evidence/dist" \
-            --place "image-$CANDIDATE_REVISION:image.tar.gz:evidence"
+            --place "wheel-$CANDIDATE_REVISION:dist/*.whl=>evidence/dist" \
+            --place "image-$CANDIDATE_REVISION:image.tar.gz=>evidence"
 
       - name: Verify provider-backed adoption and independent review
         env:
@@ -133,12 +133,12 @@ jobs:
 
       - name: Prove both checkouts stayed pristine
         if: always()
-        run: |
-          set -euo pipefail
-          test -z "$(git status --porcelain --untracked-files=normal)"
-          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-          test "$(git -C "$RUNNER_TEMP/candidate" rev-parse HEAD)" = "${{ inputs.candidate_revision }}"
-          test -z "$(git -C "$RUNNER_TEMP/candidate" status --porcelain --untracked-files=normal)"
+        env:
+          AUTHORITY_ROOT: ${{ github.workspace }}
+          AUTHORITY_HEAD: ${{ github.sha }}
+          CANDIDATE_ROOT: ${{ runner.temp }}/candidate
+          CANDIDATE_HEAD: ${{ inputs.candidate_revision }}
+        run: bash scripts/verify_pristine_checkouts.sh
 
       - name: Upload verifier receipt
         if: always()
