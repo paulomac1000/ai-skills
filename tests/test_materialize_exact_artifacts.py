@@ -138,6 +138,30 @@ def test_redirect_to_signed_storage_drops_the_provider_credential() -> None:
     assert "Authorization" not in redirected.unredirected_hdrs
 
 
+def test_api_origin_redirect_keeps_the_credential_and_bad_origins_are_refused() -> None:
+    """Credential stays inside the authenticated API boundary; transport checks fail closed."""
+    from urllib.request import Request
+
+    handler = MATERIALIZE._AllowlistedRedirects()
+    request = Request(
+        "https://api.github.com/x", headers={"Authorization": "Bearer provider-secret"}
+    )
+
+    same_origin = handler.redirect_request(
+        request, None, 302, "Found", {}, "https://api.github.com/repos/o/r/artifacts"
+    )
+    assert same_origin is not None
+    assert same_origin.headers.get("Authorization") == "Bearer provider-secret"
+
+    for bad in (
+        "http://api.github.com/x",
+        "https://api.github.com:8443/x",
+        "https://user:pass@api.github.com/x",
+    ):
+        with pytest.raises(ValueError):
+            handler.redirect_request(request, None, 302, "Found", {}, bad)
+
+
 def test_placement_copies_single_member_to_assessment_relative_dir(tmp_path: Path) -> None:
     root = tmp_path / "out"
     member = root / "wheel-artifact" / "pkg-1.0.0-py3-none-any.whl"

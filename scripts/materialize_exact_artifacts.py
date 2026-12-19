@@ -22,6 +22,7 @@ from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API_ROOT = "https://api.github.com"
+API_HOST = "api.github.com"
 ALLOWED_REDIRECT_HOSTS = frozenset(
     {"api.github.com", "objects.githubusercontent.com", "github.com", "codeload.github.com"}
 )
@@ -31,19 +32,27 @@ MAX_MEMBERS = 64
 
 
 class _AllowlistedRedirects(HTTPRedirectHandler):
-    """Follow only allowlisted hosts and never carry the provider credential on.
+    """Follow only allowlisted HTTPS origins; carry the credential only to the API.
 
     GitHub answers an artifact request with a redirect to a signed storage URL
-    that does not need — and must not receive — the provider token. Dropping the
-    header on every hop keeps the credential scoped to the API request itself.
+    that does not need — and must not receive — the provider token. A redirect
+    that stays on the authenticated API origin may keep the credential; any hop
+    to a storage host strips it and never restores it.
     """
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
-        host = urlparse(newurl).hostname
+        parsed = urlparse(newurl)
+        host = parsed.hostname
+        if parsed.scheme != "https":
+            raise ValueError(f"artifact redirect must use https: {parsed.scheme!r}")
+        if parsed.port not in (None, 443):
+            raise ValueError(f"artifact redirect uses an unexpected port: {parsed.port}")
+        if parsed.username is not None or parsed.password is not None:
+            raise ValueError("artifact redirect must not carry userinfo")
         if host not in ALLOWED_REDIRECT_HOSTS:
             raise ValueError(f"artifact redirect host is not allowlisted: {host}")
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if redirected is not None:
+        if redirected is not None and host != API_HOST:
             redirected.remove_header("Authorization")
             redirected.unredirected_hdrs.pop("Authorization", None)
         return redirected
