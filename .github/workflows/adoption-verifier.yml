@@ -105,8 +105,8 @@ jobs:
             --output-dir "$RUNNER_TEMP/artifacts" \
             --artifact-name "wheel-$CANDIDATE_REVISION" \
             --artifact-name "image-$CANDIDATE_REVISION" \
-            --place "wheel-$CANDIDATE_REVISION:evidence/dist" \
-            --place "image-$CANDIDATE_REVISION:evidence"
+            --place "wheel-$CANDIDATE_REVISION:dist/*.whl:evidence/dist" \
+            --place "image-$CANDIDATE_REVISION:image.tar.gz:evidence"
 
       - name: Verify provider-backed adoption and independent review
         env:
@@ -129,13 +129,22 @@ jobs:
             --authority-revision "$AUTHORITY_REVISION" \
             --authority-workflow-path "$AUTHORITY_WORKFLOW_PATH" \
             --artifact-root "$RUNNER_TEMP/artifacts" \
-            --github-token-env GITHUB_TOKEN 2>&1 | tee verifier-receipt.txt
+            --github-token-env GITHUB_TOKEN 2>&1 | tee "$RUNNER_TEMP/verifier-receipt.txt"
+
+      - name: Prove both checkouts stayed pristine
+        if: always()
+        run: |
+          set -euo pipefail
+          test -z "$(git status --porcelain --untracked-files=normal)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C "$RUNNER_TEMP/candidate" rev-parse HEAD)" = "${{ inputs.candidate_revision }}"
+          test -z "$(git -C "$RUNNER_TEMP/candidate" status --porcelain --untracked-files=normal)"
 
       - name: Upload verifier receipt
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: adoption-verifier-receipt
-          path: verifier-receipt.txt
+          path: ${{ runner.temp }}/verifier-receipt.txt
           retention-days: 90
           if-no-files-found: error

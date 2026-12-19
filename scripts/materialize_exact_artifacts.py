@@ -10,6 +10,7 @@ storage hosts; the provider token is never sent to any other origin.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -126,19 +127,49 @@ def extract(archive_path: Path, output_dir: Path) -> list[Path]:
 
 
 def _place_paths(placed: list[str], *, output_dir: Path) -> list[Path]:
-    """Copy singly-extracted members into assessment-relative directories."""
+    """Copy extracted members into assessment-relative directories.
+
+    A placement spec is either ``artifact:destination`` when the artifact holds
+    exactly one file, or ``artifact:member-path:destination`` to select one
+    member out of a multi-file artifact (for example the wheel out of a wheel
+    artifact that also carries checksums and metadata).
+    """
     placed_paths: list[Path] = []
     for spec in placed:
-        artifact_name, separator, relative = spec.partition(":")
-        if not separator or not relative:
+        parts = spec.split(":", 2)
+        artifact_name = parts[0]
+        if len(parts) == 2:
+            member_name, destination_part = None, parts[1]
+        elif len(parts) == 3:
+            member_name, destination_part = parts[1], parts[2]
+        else:
             raise ValueError(f"invalid placement spec: {spec}")
-        destination = (output_dir / relative).resolve()
+        if not destination_part:
+            raise ValueError(f"invalid placement spec: {spec}")
+        destination = (output_dir / destination_part).resolve()
         if not destination.is_relative_to(output_dir.resolve()):
             raise ValueError(f"placement escapes the artifact root: {spec}")
         source_dir = output_dir / artifact_name
         files = [p for p in source_dir.rglob("*") if p.is_file()] if source_dir.is_dir() else []
-        if len(files) != 1:
-            raise ValueError(f"artifact {artifact_name} must contain exactly one file")
+        if member_name is not None:
+            relative_names = {p.relative_to(source_dir).as_posix(): p for p in files}
+            if any(ch in member_name for ch in "*?["):
+                matches = [
+                    path for name, path in relative_names.items() if fnmatch.fnmatchcase(name, member_name)
+                ]
+            else:
+                matches = [relative_names[member_name]] if member_name in relative_names else []
+            if len(matches) != 1:
+                raise ValueError(
+                    f"artifact {artifact_name} needs exactly one match for {member_name!r}, "
+                    f"found {len(matches)}"
+                )
+            files = matches
+        elif len(files) != 1:
+            raise ValueError(
+                f"artifact {artifact_name} must contain exactly one file; "
+                "name the member as artifact:member:destination"
+            )
         destination.mkdir(parents=True, exist_ok=True)
         target = destination / files[0].name
         target.write_bytes(files[0].read_bytes())

@@ -189,3 +189,24 @@ def test_placement_requires_exactly_one_member(tmp_path: Path) -> None:
     (directory / "b.whl").write_bytes(b"b")
     with pytest.raises(ValueError, match="exactly one file"):
         MATERIALIZE._place_paths(["wheel-artifact:evidence/dist"], output_dir=root)
+
+
+def test_multi_member_artifact_requires_and_honours_member_selection(tmp_path: Path) -> None:
+    """A wheel artifact carrying checksums and metadata selects exactly the wheel."""
+    root = tmp_path / "out"
+    artifact = root / "wheel-artifact"
+    (artifact / "dist").mkdir(parents=True)
+    (artifact / "dist" / "pkg-1.0.0-py3-none-any.whl").write_bytes(b"wheel")
+    (artifact / "SHA256SUMS").write_bytes(b"sum")
+    (artifact / "metadata.json").write_bytes(b"{}")
+
+    with pytest.raises(ValueError, match="exactly one file"):
+        MATERIALIZE._place_paths(["wheel-artifact:evidence/dist"], output_dir=root)
+
+    placed = MATERIALIZE._place_paths(
+        ["wheel-artifact:dist/pkg-1.0.0-py3-none-any.whl:evidence/dist"], output_dir=root
+    )
+    assert placed[0] == (root / "evidence" / "dist" / "pkg-1.0.0-py3-none-any.whl").resolve()
+    assert placed[0].read_bytes() == b"wheel"
+    with pytest.raises(ValueError, match="needs exactly one match"):
+        MATERIALIZE._place_paths(["wheel-artifact:dist/other.whl:evidence/dist"], output_dir=root)
