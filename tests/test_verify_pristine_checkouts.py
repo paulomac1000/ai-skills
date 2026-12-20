@@ -6,7 +6,14 @@ import os
 import subprocess
 from pathlib import Path
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "verify_pristine_checkouts.sh"
+
+pytestmark = pytest.mark.skipif(
+    os.name == "nt",
+    reason="the pristine guard runs on the Ubuntu verifier job; Windows has no POSIX bash",
+)
 
 
 def _git(root: Path, *args: str) -> str:

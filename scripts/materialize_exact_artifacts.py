@@ -16,7 +16,7 @@ import json
 import os
 import sys
 import zipfile
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -129,7 +129,7 @@ def _place_paths(
     placed: list[str],
     *,
     output_dir: Path,
-    artifact_names: frozenset[str] | None = None,
+    extracted: Mapping[str, tuple[Path, Sequence[Path]]] | None = None,
 ) -> list[Path]:
     """Copy extracted members into assessment-relative directories.
 
@@ -157,20 +157,38 @@ def _place_paths(
             raise ValueError(f"placement spec uses a reserved separator: {spec}")
         if "/" in artifact_name or "\\" in artifact_name or artifact_name in {".", ".."}:
             raise ValueError(f"artifact name escapes the artifact root: {artifact_name!r}")
-        if artifact_names is not None and artifact_name not in artifact_names:
+        if extracted is not None and artifact_name not in extracted:
             raise ValueError(f"artifact {artifact_name!r} was not materialized from this run")
         destination = (root / destination_part).resolve()
         if not destination.is_relative_to(root):
             raise ValueError(f"placement escapes the artifact root: {spec}")
-        source_dir = (root / artifact_name).resolve()
-        if source_dir == root or not source_dir.is_relative_to(root) or not source_dir.is_dir():
-            raise ValueError(f"artifact source escapes the artifact root: {artifact_name!r}")
-        files = []
-        for candidate in source_dir.rglob("*"):
-            if candidate.is_symlink():
-                raise ValueError(f"artifact {artifact_name} contains a symlink")
-            if candidate.is_file():
-                files.append(candidate)
+        if extracted is not None:
+            source_dir, recorded = extracted[artifact_name]
+            source_dir = Path(source_dir)
+            if source_dir.is_symlink():
+                raise ValueError(f"artifact {artifact_name} extraction root is a symlink")
+            source_dir = source_dir.resolve()
+            if source_dir == root or not source_dir.is_relative_to(root):
+                raise ValueError(f"artifact source escapes the artifact root: {artifact_name!r}")
+            files = []
+            for candidate in recorded:
+                candidate = Path(candidate)
+                if candidate.is_symlink():
+                    raise ValueError(f"artifact {artifact_name} contains a symlink")
+                resolved = candidate.resolve()
+                if not resolved.is_relative_to(source_dir) or not resolved.is_file():
+                    raise ValueError(f"artifact member escapes its extraction root: {artifact_name!r}")
+                files.append(resolved)
+        else:
+            source_dir = (root / artifact_name).resolve()
+            if source_dir == root or not source_dir.is_relative_to(root) or not source_dir.is_dir():
+                raise ValueError(f"artifact source escapes the artifact root: {artifact_name!r}")
+            files = []
+            for candidate in source_dir.rglob("*"):
+                if candidate.is_symlink():
+                    raise ValueError(f"artifact {artifact_name} contains a symlink")
+                if candidate.is_file():
+                    files.append(candidate)
         if member_name is not None:
             relative_names = {p.relative_to(source_dir).as_posix(): p for p in files}
             if any(ch in member_name for ch in "*?["):
@@ -185,7 +203,7 @@ def _place_paths(
         elif len(files) != 1:
             raise ValueError(
                 f"artifact {artifact_name} must contain exactly one file; "
-                "name the member as artifact:member:destination"
+                "name the member as artifact:member=>destination"
             )
         destination.mkdir(parents=True, exist_ok=True)
         target = (destination / files[0].name).resolve()
@@ -212,6 +230,7 @@ def materialize(
     if missing:
         raise ValueError(f"required artifacts are unavailable: {missing}")
     receipts: list[dict[str, object]] = []
+    extracted: dict[str, tuple[Path, Sequence[Path]]] = {}
     for artifact in selected:
         digest = str(artifact.get("digest") or "")
         if not digest.startswith("sha256:"):
@@ -228,15 +247,16 @@ def materialize(
         observed = "sha256:" + hashlib.sha256(archive.read_bytes()).hexdigest()
         if observed != digest:
             raise ValueError(f"artifact {artifact.get('name')} digest mismatch")
-        member_root = output_dir / str(artifact.get("name"))
-        member_root.mkdir(parents=True, exist_ok=True)
-        extract(archive, member_root)
+        member_root = output_dir / f"{artifact.get('name')}-{artifact.get('id')}"
+        if member_root.exists() or member_root.is_symlink():
+            raise ValueError(f"artifact extraction root already exists: {member_root.name}")
+        member_root.mkdir(parents=True)
+        extracted[str(artifact.get("name"))] = (member_root, tuple(extract(archive, member_root)))
         archive.unlink()
         receipts.append({"name": artifact.get("name"), "id": artifact.get("id"), "digest": digest})
     if placed:
-        extracted = frozenset(str(a.get("name")) for a in selected)
         receipts.append(
-            {"placed": [str(p) for p in _place_paths(list(placed), output_dir=output_dir, artifact_names=extracted)]}
+            {"placed": [str(p) for p in _place_paths(list(placed), output_dir=output_dir, extracted=extracted)]}
         )
     return receipts
 

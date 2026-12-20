@@ -37,6 +37,9 @@ jobs:
     name: Verify external adoption
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      # Python bytecode caches must never land inside the authority checkout.
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - name: Check out this verifier at its own immutable commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

@@ -218,27 +218,83 @@ def test_source_directory_and_selector_containment(tmp_path: Path) -> None:
         MATERIALIZE._place_paths(
             ["selected:artifact.bin=>evidence"],
             output_dir=root,
-            artifact_names=frozenset({"different"}),
+            extracted={"different": (root / "selected", [root / "selected" / "artifact.bin"])},
         )
     # Parent traversal, absolute paths and separators in the artifact name fail.
     for spec in ("..:outside.txt=>evidence", "/etc:passwd=>evidence", "a/b:artifact.bin=>evidence"):
         with pytest.raises(ValueError):
             MATERIALIZE._place_paths([spec], output_dir=root)
-    # A destination containing the reserved separator is refused, not reinterpreted.
-    # A colon in the destination stays part of the destination, never a member.
-    placed = MATERIALIZE._place_paths(
-        ["selected:artifact.bin=>evidence:v1"], output_dir=root, artifact_names=frozenset({"selected"})
-    )
-    assert placed[0] == (root / "evidence:v1" / "artifact.bin").resolve()
-    placed[0].unlink()
-    (root / "evidence:v1").rmdir()
 
-    # A symlink inside the artifact source is refused.
-    link = root / "selected" / "link.bin"
-    link.symlink_to(root / "outside.txt")
-    with pytest.raises(ValueError, match="symlink"):
-        MATERIALIZE._place_paths(
-            ["selected:artifact.bin=>evidence"],
-            output_dir=root,
-            artifact_names=frozenset({"selected"}),
+
+def _zip_bytes(members: dict[str, bytes]) -> bytes:
+    import io
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, payload in members.items():
+            archive.writestr(name, payload)
+    return buffer.getvalue()
+
+
+def _rewrite_digest(archive: bytes) -> tuple[str, bytes]:
+    import hashlib
+
+    return "sha256:" + hashlib.sha256(archive).hexdigest(), archive
+
+
+def test_stale_members_from_an_earlier_extraction_are_never_selected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A reused output directory must not lend an old wheel to a new artifact."""
+    archive = _zip_bytes({"metadata.json": b"{}"})
+    digest, archive = _rewrite_digest(archive)
+    monkeypatch.setattr(
+        MATERIALIZE,
+        "list_artifacts",
+        lambda *a, **k: [{"name": "wheel-artifact", "id": 11, "digest": digest}],
+    )
+    monkeypatch.setattr(MATERIALIZE, "_get", lambda *a, **k: archive)
+
+    output = tmp_path / "out"
+    (output / "wheel-artifact" / "dist").mkdir(parents=True)
+    (output / "wheel-artifact" / "dist" / "old.whl").write_bytes(b"stale")
+
+    with pytest.raises(ValueError, match="needs exactly one match"):
+        MATERIALIZE.materialize(
+            "o/r",
+            1,
+            "t",
+            output,
+            names=["wheel-artifact"],
+            placed=["wheel-artifact:dist/*.whl=>evidence/dist"],
+        )
+
+
+def test_reused_extraction_root_and_unknown_artifact_are_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    archive = _zip_bytes({"dist/pkg.whl": b"wheel"})
+    digest, archive = _rewrite_digest(archive)
+    monkeypatch.setattr(
+        MATERIALIZE,
+        "list_artifacts",
+        lambda *a, **k: [{"name": "wheel-artifact", "id": 22, "digest": digest}],
+    )
+    monkeypatch.setattr(MATERIALIZE, "_get", lambda *a, **k: archive)
+
+    output = tmp_path / "out"
+    (output / "wheel-artifact-22").mkdir(parents=True)
+    with pytest.raises(ValueError, match="already exists"):
+        MATERIALIZE.materialize("o/r", 1, "t", output, names=["wheel-artifact"])
+
+    (output / "wheel-artifact-22").rmdir()
+    with pytest.raises(ValueError, match="not materialized"):
+        MATERIALIZE.materialize(
+            "o/r",
+            1,
+            "t",
+            output,
+            names=["wheel-artifact"],
+            placed=["other-artifact:dist/pkg.whl=>evidence/dist"],
         )

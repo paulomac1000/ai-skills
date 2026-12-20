@@ -11,3 +11,9 @@ def test_receipt_and_generated_files_stay_outside_both_checkouts() -> None:
     assert 'tee "$RUNNER_TEMP/verifier-receipt.txt"' in text
     assert "path: ${{ runner.temp }}/verifier-receipt.txt" in text
     assert "Prove both checkouts stayed pristine" in text
+
+
+def test_bytecode_caches_stay_out_of_the_authority_checkout() -> None:
+    text = WORKFLOW.read_text()
+    assert "PYTHONDONTWRITEBYTECODE" in text
+    assert "git clean" not in text
