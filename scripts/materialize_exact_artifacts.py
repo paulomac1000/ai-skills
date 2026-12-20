@@ -10,18 +10,19 @@ storage hosts; the provider token is never sent to any other origin.
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
 import sys
 import zipfile
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 API_ROOT = "https://api.github.com"
+API_HOST = "api.github.com"
 ALLOWED_REDIRECT_HOSTS = frozenset(
     {"api.github.com", "objects.githubusercontent.com", "github.com", "codeload.github.com"}
 )
@@ -31,11 +32,30 @@ MAX_MEMBERS = 64
 
 
 class _AllowlistedRedirects(HTTPRedirectHandler):
+    """Follow only allowlisted HTTPS origins; carry the credential only to the API.
+
+    GitHub answers an artifact request with a redirect to a signed storage URL
+    that does not need — and must not receive — the provider token. A redirect
+    that stays on the authenticated API origin may keep the credential; any hop
+    to a storage host strips it and never restores it.
+    """
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
-        host = urlparse(newurl).hostname
+        parsed = urlparse(newurl)
+        host = parsed.hostname
+        if parsed.scheme != "https":
+            raise ValueError(f"artifact redirect must use https: {parsed.scheme!r}")
+        if parsed.port not in (None, 443):
+            raise ValueError(f"artifact redirect uses an unexpected port: {parsed.port}")
+        if parsed.username is not None or parsed.password is not None:
+            raise ValueError("artifact redirect must not carry userinfo")
         if host not in ALLOWED_REDIRECT_HOSTS:
             raise ValueError(f"artifact redirect host is not allowlisted: {host}")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None and host != API_HOST:
+            redirected.remove_header("Authorization")
+            redirected.unredirected_hdrs.pop("Authorization", None)
+        return redirected
 
 
 def _get(url: str, token: str, *, accept: str, limit: int | None = None) -> bytes:
@@ -105,22 +125,90 @@ def extract(archive_path: Path, output_dir: Path) -> list[Path]:
     return written
 
 
-def _place_paths(placed: list[str], *, output_dir: Path) -> list[Path]:
-    """Copy singly-extracted members into assessment-relative directories."""
+def _place_paths(
+    placed: list[str],
+    *,
+    output_dir: Path,
+    extracted: Mapping[str, tuple[Path, Sequence[Path]]] | None = None,
+) -> list[Path]:
+    """Copy extracted members into assessment-relative directories.
+
+    A placement spec is either ``artifact:destination`` when the artifact holds
+    exactly one file, or ``artifact:member-path=>destination`` to select one
+    member out of a multi-file artifact. The two forms cannot be confused: the
+    member form always carries the ``=>`` separator, so a destination containing
+    a colon is still a destination. The artifact name must name an artifact
+    extracted from the selected provider run, and the source directory must stay
+    inside the trusted artifact root.
+    """
+    root = output_dir.resolve()
     placed_paths: list[Path] = []
     for spec in placed:
-        artifact_name, separator, relative = spec.partition(":")
-        if not separator or not relative:
+        artifact_name, separator, rest = spec.partition(":")
+        if not separator or not rest:
             raise ValueError(f"invalid placement spec: {spec}")
-        destination = (output_dir / relative).resolve()
-        if not destination.is_relative_to(output_dir.resolve()):
+        if "=>" in rest:
+            member_name, _, destination_part = rest.partition("=>")
+        else:
+            member_name, destination_part = None, rest
+        if not artifact_name or not destination_part:
+            raise ValueError(f"invalid placement spec: {spec}")
+        if ":" in artifact_name or (member_name is not None and "=>" in member_name):
+            raise ValueError(f"placement spec uses a reserved separator: {spec}")
+        if "/" in artifact_name or "\\" in artifact_name or artifact_name in {".", ".."}:
+            raise ValueError(f"artifact name escapes the artifact root: {artifact_name!r}")
+        if extracted is not None and artifact_name not in extracted:
+            raise ValueError(f"artifact {artifact_name!r} was not materialized from this run")
+        destination = (root / destination_part).resolve()
+        if not destination.is_relative_to(root):
             raise ValueError(f"placement escapes the artifact root: {spec}")
-        source_dir = output_dir / artifact_name
-        files = [p for p in source_dir.rglob("*") if p.is_file()] if source_dir.is_dir() else []
-        if len(files) != 1:
-            raise ValueError(f"artifact {artifact_name} must contain exactly one file")
+        if extracted is not None:
+            source_dir, recorded = extracted[artifact_name]
+            source_dir = Path(source_dir)
+            if source_dir.is_symlink():
+                raise ValueError(f"artifact {artifact_name} extraction root is a symlink")
+            source_dir = source_dir.resolve()
+            if source_dir == root or not source_dir.is_relative_to(root):
+                raise ValueError(f"artifact source escapes the artifact root: {artifact_name!r}")
+            files = []
+            for candidate in recorded:
+                candidate = Path(candidate)
+                if candidate.is_symlink():
+                    raise ValueError(f"artifact {artifact_name} contains a symlink")
+                resolved = candidate.resolve()
+                if not resolved.is_relative_to(source_dir) or not resolved.is_file():
+                    raise ValueError(f"artifact member escapes its extraction root: {artifact_name!r}")
+                files.append(resolved)
+        else:
+            source_dir = (root / artifact_name).resolve()
+            if source_dir == root or not source_dir.is_relative_to(root) or not source_dir.is_dir():
+                raise ValueError(f"artifact source escapes the artifact root: {artifact_name!r}")
+            files = []
+            for candidate in source_dir.rglob("*"):
+                if candidate.is_symlink():
+                    raise ValueError(f"artifact {artifact_name} contains a symlink")
+                if candidate.is_file():
+                    files.append(candidate)
+        if member_name is not None:
+            relative_names = {p.relative_to(source_dir).as_posix(): p for p in files}
+            if any(ch in member_name for ch in "*?["):
+                matches = [path for name, path in relative_names.items() if fnmatch.fnmatchcase(name, member_name)]
+            else:
+                matches = [relative_names[member_name]] if member_name in relative_names else []
+            if len(matches) != 1:
+                raise ValueError(
+                    f"artifact {artifact_name} needs exactly one match for {member_name!r}, found {len(matches)}"
+                )
+            files = matches
+        elif len(files) != 1:
+            raise ValueError(
+                f"artifact {artifact_name} must contain exactly one file; "
+                "name the member as artifact:member=>destination"
+            )
         destination.mkdir(parents=True, exist_ok=True)
-        target = destination / files[0].name
+        target = (destination / files[0].name).resolve()
+        if not target.is_relative_to(root):
+            raise ValueError(f"placement escapes the artifact root: {spec}")
         target.write_bytes(files[0].read_bytes())
         placed_paths.append(target)
     return placed_paths
@@ -142,6 +230,7 @@ def materialize(
     if missing:
         raise ValueError(f"required artifacts are unavailable: {missing}")
     receipts: list[dict[str, object]] = []
+    extracted: dict[str, tuple[Path, Sequence[Path]]] = {}
     for artifact in selected:
         digest = str(artifact.get("digest") or "")
         if not digest.startswith("sha256:"):
@@ -158,13 +247,17 @@ def materialize(
         observed = "sha256:" + hashlib.sha256(archive.read_bytes()).hexdigest()
         if observed != digest:
             raise ValueError(f"artifact {artifact.get('name')} digest mismatch")
-        member_root = output_dir / str(artifact.get("name"))
-        member_root.mkdir(parents=True, exist_ok=True)
-        extract(archive, member_root)
+        member_root = output_dir / f"{artifact.get('name')}-{artifact.get('id')}"
+        if member_root.exists() or member_root.is_symlink():
+            raise ValueError(f"artifact extraction root already exists: {member_root.name}")
+        member_root.mkdir(parents=True)
+        extracted[str(artifact.get("name"))] = (member_root, tuple(extract(archive, member_root)))
         archive.unlink()
         receipts.append({"name": artifact.get("name"), "id": artifact.get("id"), "digest": digest})
     if placed:
-        receipts.append({"placed": [str(p) for p in _place_paths(list(placed), output_dir=output_dir)]})
+        receipts.append(
+            {"placed": [str(p) for p in _place_paths(list(placed), output_dir=output_dir, extracted=extracted)]}
+        )
     return receipts
 
 
