@@ -13,7 +13,8 @@ verification: Validate the skill package and eval corpus, and bind actual behavi
 
 This standard governs design, audit and reconciliation of project roadmaps and
 individual work-item contracts. It is provider-neutral in its planning semantics;
-GitHub-first is the persistence profile when GitHub is the selected tracker.
+GitHub-first is the default persistence profile for GitHub-hosted projects,
+unless the owner explicitly designates another authoritative tracker.
 It preserves product intent and valuable prior knowledge without making the
 predecessor implementation, a new orchestration service or speculative design
 the default. It complements, rather than replaces, specialist standards.
@@ -186,7 +187,7 @@ evidence is incomplete, report the exact blocked or unknown predicate.
 ## Durable planning and reconciliation
 
 Use the authorized work tracker as the durable planning source of record.
-When GitHub is selected, default to GitHub Issues and linked comments for
+For GitHub-hosted projects default to GitHub Issues and linked comments for
 research, current roadmap, requirement/criterion links, accepted decisions,
 pending questions, coverage and resumable checkpoints. Keep one current
 contract and index; archive prior revisions once with explicit precedence and
@@ -196,8 +197,9 @@ matrices, decision-history dumps, temporary notes or historical issue IDs into
 product source or code symbols by default. Genuine product documentation,
 contracts, tests and versioned skill resources retain their own owners.
 
-When authorized, persist material findings incrementally before further
-analysis, handoff or context loss; checkpoint the exact source baseline,
+When authorized, locate or create the canonical tracking issue before
+substantial analysis; persist material findings incrementally before further
+analysis, handoff or context loss. Checkpoint the exact source baseline,
 current status, unresolved obligations, last confirmed write and next step.
 Resume from the canonical tracker, not raw conversation or local-only files.
 If durable access is unavailable, state the persistence blocker and preserve

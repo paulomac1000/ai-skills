@@ -14,6 +14,13 @@ This is a planning policy, not a new provider client or runtime ledger.
 
 ## GitHub-first profile
 
+For a GitHub-hosted project this is the default unless the owner explicitly
+selects a different canonical tracker. When authorized, locate or establish the
+tracking issue before substantial research, then write bounded checkpoints as
+findings emerge. When the target repository or write authority is unknown,
+return a bounded draft and the exact persistence blocker, not a local planning
+file or an invented issue identity.
+
 Use one canonical roadmap/tracking issue as the entry point: current goal,
 scope, architecture summary, accepted decisions and precedence, milestone
 exit predicates, current requirement/owner links, blockers and next action.
@@ -38,6 +45,13 @@ status logs or historical planning identifiers into application source or
 code comments by default. Product-facing docs, actual contracts, executable
 tests, and skill package resources are legitimate separately owned versioned
 artifacts, not planning state.
+
+A minimal controlling roadmap can use these sections, without creating
+separate records for each field: current outcome and non-goals; current
+architecture/decision index; source baseline and requirement coverage;
+milestone gates and hard dependencies; unresolved risks and next-ready work;
+last confirmed checkpoint. Link owning issues and current evidence instead of
+copying their bodies. Scale to the project, not to the template.
 
 ## Checkpoint and resume
 

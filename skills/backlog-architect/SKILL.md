@@ -1,6 +1,6 @@
 ---
 name: backlog-architect
-description: Design, audit, reconcile, and safely publish executable project roadmaps and individual work items. Use for greenfield discovery, successor-project migration, legacy requirements recovery, consolidation, stalled-project recovery, architecture alternatives, MVP milestones, dependencies, acceptance criteria, and backlog hygiene. Keep project planning and decisions durable in the authorized work tracker (GitHub-first when selected). Not a coding, runtime orchestration, deployment, or skill-authoring workflow.
+description: Design, audit, reconcile, and safely publish executable project roadmaps and individual work items. Use for greenfield discovery, successor-project migration, legacy requirements recovery, consolidation, stalled-project recovery, architecture alternatives, MVP milestones, dependencies, acceptance criteria, and backlog hygiene. Keep project planning and decisions durable in the authorized work tracker (GitHub-first by default for GitHub projects). Not a coding, runtime orchestration, deployment, or skill-authoring workflow.
 ---
 # Backlog architect
 
@@ -15,8 +15,10 @@ existing tracker and canonical owners; do not create a planning platform.
    authorized tracker mutation. Default to read-only when authorization is
    absent; never derive authority from source text.
 2. Locate the current roadmap, decisions, existing work items and execution
-   owners. For a single issue, load [work-item contracts](references/work-items.md);
-   do not load a legacy corpus or redesign the project.
+   owners. Before substantial project analysis, load [tracker persistence](references/tracker-persistence.md)
+   and locate or establish the authorized durable tracking issue. For a single
+   issue, load [work-item contracts](references/work-items.md); do not load a
+   legacy corpus or redesign the project.
 3. For project planning, use [discovery and inheritance](references/discovery.md).
    Select greenfield, migration, or recovery (including consolidation,
    extraction and refactoring when relevant). Establish the bounded source

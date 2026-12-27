@@ -132,3 +132,11 @@ cases:
   - "Maps behaviors and distinct owners with cross-repo coordination, not duplicate mutation authority."
   - "Preserves real consumer contracts and requires actual transfer authority."
   - "Uses one roadmap with actionable owner tasks and bounded research."
+- id: early-durable-checkpoint
+  kind: regression
+  prompt: "The user authorizes creating a backlog for a GitHub-hosted project. No tracking issue exists yet. The analysis spans multiple sessions; midway through it the agent loses context."
+  baseline: required
+  assertions:
+  - "Locates or creates a canonical authorized tracking issue before substantial analysis, without waiting until final publication."
+  - "Writes material intermediate decisions and source-bound progress to GitHub and resumes from that record."
+  - "Does not create local-only planning state or project source artifacts as the canonical record."
