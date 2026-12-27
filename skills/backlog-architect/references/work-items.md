@@ -74,6 +74,18 @@ Do not fragment every acceptance criterion into an issue.
 
 ## Reconcile existing work
 
+Separate the observed symptom from hypothesized cause and verified defect.
+Add a material observation to the existing investigation or criterion when its
+scope covers the symptom; do not assert root cause or create a competing fix
+solely from correlation. For defects, investigations, verification, coordination
+and implementation, use the actual work-kind and owner contracts. Preserve
+specific deadlines, thresholds, refusal, rollback, grant and physical-action
+boundaries. Before closing a source, verify the survivor's semantic transfer
+against its current revision, not just linked IDs. If readback differs, an
+already-closed source has ambiguous lineage, or PR/lease data is stale, stop
+unsafe effects and reconcile with the actual owner. An unchanged retry must
+not append duplicate history or reopen closed-as-transferred work.
+
 Compare objective, current contract, existing criteria and evidence. Classify
 new independent objective, extend, confirm, no action, superseded/absorbed,
 prerequisite or independent shared invariant. If a contract itself is wrong,

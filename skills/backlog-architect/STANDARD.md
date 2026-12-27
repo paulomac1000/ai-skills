@@ -34,7 +34,10 @@ or modify another repository.
 Select the smallest applicable task: work item, project planning, or existing
 plan audit. Greenfield, replacement, recovery, consolidation and extraction
 are contexts, not mandatory separate skills or output formats. Do not impose
-legacy migration artifacts on a project without a predecessor. Retain the
+legacy migration artifacts on a project without a predecessor. Mere status
+lookup, routine implementation and standalone incident/retrospective analysis
+do not require this skill unless they explicitly include backlog design or
+reconciliation. Discovery-only scope ends at its requested findings. Retain the
 existing execution authority (including admitted work, claims and leases) and
 use its supported update path. Unknown active ownership is not idle. In a
 managed tracker, discover the effective deployed content and mutation owner
@@ -204,6 +207,16 @@ Specify required artifact/environment/target identity and independent evidence
 where applicable; omit a gate only with scope/risk rationale, never to avoid
 hard proof. A requested publication or deployment is not a default DoD for all
 work kinds.
+
+Separate an observation, suspected cause, confirmed defect and authorized
+remediation; a new symptom need not establish a new root cause or issue.
+Preserve explicit timing, threshold, rollback, physical/live authority and
+independently deliverable urgent-phase constraints during consolidation.
+A stale or contradictory PR/issue observation cannot authorize a lifecycle
+mutation. Re-read the canonical survivor and source and check exact transferred
+criteria before any source closure; if a source is already closed, reconcile
+its actual closure reason and lineage rather than blindly repeating a closure
+or restoring it to executable work.
 
 For existing issues classify the change by semantic objective: new independent
 work, extend, confirm/evidence-only, duplicate/superseded, prerequisite,

@@ -1,6 +1,6 @@
 ---
 name: backlog-architect
-description: Design, audit, reconcile, and safely publish executable project roadmaps and individual work items. Use for greenfield discovery, successor-project migration, legacy requirements recovery, consolidation, stalled-project recovery, architecture alternatives, MVP milestones, dependencies, acceptance criteria, and backlog hygiene. Keep project planning and decisions durable in the authorized work tracker (GitHub-first by default for GitHub projects). Not a coding, runtime orchestration, deployment, or skill-authoring workflow.
+description: Design, audit, reconcile, and safely publish executable project roadmaps and individual work items. Use for greenfield discovery, successor-project migration, legacy requirements recovery, consolidation, stalled-project recovery, architecture alternatives, MVP milestones, dependencies, acceptance criteria, and backlog hygiene. Keep project planning and decisions durable in the authorized work tracker (GitHub-first by default for GitHub projects). Do not load for routine implementation, status lookup, standalone root-cause analysis or retrospectives, candidate verification, runtime orchestration, deployment, or skill authoring unless backlog design or reconciliation is explicitly in scope.
 ---
 # Backlog architect
 
@@ -19,15 +19,16 @@ existing tracker and canonical owners; do not create a planning platform.
    owners. Before substantial project analysis, load [tracker persistence](references/tracker-persistence.md)
    and locate or establish the authorized durable tracking issue through its
    actual content/mutation owner. Checkpoint permission is not approval of the
-   proposed backlog. For a single
-   issue, load [work-item contracts](references/work-items.md); do not load a
+   proposed backlog. For a single issue, load [work-item contracts](references/work-items.md); do not load a
    legacy corpus or redesign the project.
 3. For project planning, use [discovery and inheritance](references/discovery.md).
    Select greenfield, migration, or recovery (including consolidation,
    extraction and refactoring when relevant). Establish the bounded source
    inventory, actor outcomes, requirements, evidence and unknowns. Do not copy
    old mechanisms as requirements. For recovery/replacement diagnose observed
-   failures and the reason for change before choosing a remedy.
+   failures and the reason for change before choosing a remedy. For discovery
+   only, return the source-qualified findings and unknowns; do not generate
+   a roadmap or implementation issues unless requested.
 4. For project planning or a material architectural/sequence change, use
    [architecture and roadmap](references/architecture-roadmap.md) to compare
    alternatives, qualify critical assumptions, choose the minimal target

@@ -57,3 +57,23 @@ cases:
   prompt: "Implement this already approved small bug fix; the issue contract and acceptance criteria are complete. Do not redesign the backlog."
   selected_skills: []
   rejected_skills: ["backlog-architect"]
+- id: status-lookup
+  kind: negative
+  prompt: "What is the current state of issue #41? Just report its status; do not redesign or reconcile the backlog."
+  selected_skills: []
+  rejected_skills: ["backlog-architect"]
+- id: retrospective-only
+  kind: negative
+  prompt: "Analyze this session transcript for root causes and lessons, read-only. Do not propose or update issues."
+  selected_skills: []
+  rejected_skills: ["backlog-architect"]
+- id: steward-design
+  kind: negative
+  prompt: "Design the durable lease and claim API of a new deterministic MCP Steward service."
+  selected_skills: ["mcp-steward-architect"]
+  rejected_skills: ["backlog-architect"]
+- id: discovery-only
+  kind: positive
+  prompt: "Recover the requirements and evidence of the predecessor for a future project backlog; discovery only, no roadmap or issues yet."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []
