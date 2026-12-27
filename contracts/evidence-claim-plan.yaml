@@ -1,5 +1,70 @@
 profiles:
   repository-rules:
+  # Backlog claims attest deterministic contract/corpus conformance only.
+  # Actual model behavior requires separate exact-revision external evidence.
+  - kind: rule
+    subject: backlog.scope.authority
+    selectors:
+    - '*test_backlog_contract_scope_authority'
+    result_files:
+    - repository-junit.xml
+    execution_id: repository
+  - kind: rule
+    subject: backlog.discovery.evidence
+    selectors:
+    - '*test_backlog_contract_discovery_evidence'
+    result_files:
+    - repository-junit.xml
+    execution_id: repository
+  - kind: rule
+    subject: backlog.requirements.traceable
+    selectors:
+    - '*test_backlog_contract_requirements_traceable'
+    result_files:
+    - repository-junit.xml
+    execution_id: repository
+  - kind: rule
+    subject: backlog.architecture.qualified
+    selectors:
+    - '*test_backlog_contract_architecture_qualified'
+    result_files:
+    - repository-junit.xml
+    execution_id: repository
+  - kind: rule
+    subject: backlog.roadmap.executable
+    selectors:
+    - '*test_backlog_contract_roadmap_executable'
+    result_files:
+    - repository-junit.xml
+    execution_id: repository
+  - kind: rule
+    subject: backlog.issue.contract
+    selectors:
+    - '*test_backlog_contract_issue_contract'
+    result_files:
+    - repository-junit.xml
+    execution_id: repository
+  - kind: rule
+    subject: backlog.assurance.coverage
+    selectors:
+    - '*test_backlog_contract_assurance_coverage'
+    result_files:
+    - repository-junit.xml
+    execution_id: repository
+  - kind: rule
+    subject: backlog.persistence.reconciled
+    selectors:
+    - '*test_backlog_contract_persistence_reconciled'
+    result_files:
+    - repository-junit.xml
+    execution_id: repository
+  - kind: rule
+    subject: backlog.lifecycle.bounded
+    selectors:
+    - '*test_backlog_contract_lifecycle_bounded'
+    result_files:
+    - repository-junit.xml
+    execution_id: repository
   - kind: rule
     subject: afds.metadata.required
     selectors:

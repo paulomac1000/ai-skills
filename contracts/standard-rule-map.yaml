@@ -1,5 +1,17 @@
 schema_version: 1
 skills:
+  backlog-architect:
+    headings:
+      purpose: {excluded: true, rationale: Informational scope heading, not an independently assessable invariant.}
+      scope-and-authority: {rule_id: backlog.scope.authority, primary: true}
+      discovery-and-source-evidence: {rule_id: backlog.discovery.evidence, primary: true}
+      requirements-and-inheritance: {rule_id: backlog.requirements.traceable, primary: true}
+      architecture-and-feasibility: {rule_id: backlog.architecture.qualified, primary: true}
+      roadmap-and-dependencies: {rule_id: backlog.roadmap.executable, primary: true}
+      work-item-contracts: {rule_id: backlog.issue.contract, primary: true}
+      assurance-and-completion: {rule_id: backlog.assurance.coverage, primary: true}
+      durable-planning-and-reconciliation: {rule_id: backlog.persistence.reconciled, primary: true}
+      lifecycle-and-economics: {rule_id: backlog.lifecycle.bounded, primary: true}
   afds-doc-writer:
     headings:
       purpose: {excluded: true, rationale: Informational scope heading, not an independently assessable invariant.}

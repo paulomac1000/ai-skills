@@ -1,0 +1,79 @@
+schema_version: 1
+skill: backlog-architect
+suite: routing
+cases:
+- id: greenfield
+  kind: positive
+  prompt: "I want a new app to track household maintenance but have no plan. Design the first useful roadmap and GitHub backlog."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []
+- id: successor
+  kind: positive
+  prompt: "Replace our stalled prototype with a simpler architecture and recover its valuable behavior from issues, tests and code."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []
+- id: single-issue
+  kind: positive
+  prompt: "Turn this confirmed bug into an actionable GitHub issue with a minimal scope and acceptance criteria."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []
+- id: reconcile
+  kind: positive
+  prompt: "Audit our project roadmap for duplicated issues, obsolete decisions and missing dependencies; suggest changes without writing."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []
+- id: qa-only
+  kind: negative
+  prompt: "Review the exact candidate PR and determine whether its tests prove the existing issue criteria."
+  selected_skills: ["qa-change-verifier"]
+  rejected_skills: ["backlog-architect"]
+- id: ci-only
+  kind: negative
+  prompt: "Design the locked local and hosted CI quality gate for a Python repository."
+  selected_skills: ["ci-cd-architect"]
+  rejected_skills: ["backlog-architect"]
+- id: skill-authoring
+  kind: negative
+  prompt: "Create a portable Agent Skill for a recurring software review workflow."
+  selected_skills: ["skill-architect"]
+  rejected_skills: ["backlog-architect"]
+- id: planning-vs-readme
+  kind: collision
+  prompt: "Design the roadmap and actionable issues for a new repository, not a README or repository instructions."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: ["readme-architect","agents-md-architect"]
+- id: migration-vs-proof
+  kind: collision
+  prompt: "Recover all applicable legacy obligations and propose a successor roadmap; do not yet test the implementation."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: ["qa-change-verifier"]
+- id: delivery-reconciliation
+  kind: positive
+  prompt: "Reconcile the successor project roadmap and inherited requirements against actual merged, published and qualified evidence; identify the remaining work, without reviewing a candidate diff."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []
+- id: ordinary-implementation
+  kind: negative
+  prompt: "Implement this already approved small bug fix; the issue contract and acceptance criteria are complete. Do not redesign the backlog."
+  selected_skills: []
+  rejected_skills: ["backlog-architect"]
+- id: status-lookup
+  kind: negative
+  prompt: "What is the current state of issue #41? Just report its status; do not redesign or reconcile the backlog."
+  selected_skills: []
+  rejected_skills: ["backlog-architect"]
+- id: retrospective-only
+  kind: negative
+  prompt: "Analyze this session transcript for root causes and lessons, read-only. Do not propose or update issues."
+  selected_skills: []
+  rejected_skills: ["backlog-architect"]
+- id: steward-design
+  kind: negative
+  prompt: "Design the durable lease and claim API of a new deterministic MCP Steward service."
+  selected_skills: ["mcp-steward-architect"]
+  rejected_skills: ["backlog-architect"]
+- id: discovery-only
+  kind: positive
+  prompt: "Recover the requirements and evidence of the predecessor for a future project backlog; discovery only, no roadmap or issues yet."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []

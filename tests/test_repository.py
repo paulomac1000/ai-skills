@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXPECTED_SKILLS = {
     "afds-doc-writer",
     "agents-md-architect",
+    "backlog-architect",
     "changelog-release-architect",
     "ci-cd-architect",
     "mcp-gateway-release-verifier",

@@ -1,6 +1,35 @@
 schema_version: 1
-catalog_version: 3.37.0
+catalog_version: 3.38.0
 skills:
+  backlog-architect:
+    rules:
+    - id: backlog.scope.authority
+      source: STANDARD.md#scope-and-authority
+      description: "Planning contract specifies: Planning, work-item design and publication are distinct from execution authority."
+    - id: backlog.discovery.evidence
+      source: STANDARD.md#discovery-and-source-evidence
+      description: "Planning contract specifies: Sources, intent, authority, semantic coverage and unknowns are explicit."
+    - id: backlog.requirements.traceable
+      source: STANDARD.md#requirements-and-inheritance
+      description: "Planning contract specifies: Required behavior is traced to decisions, owner, issue and acceptance without blindly porting mechanisms."
+    - id: backlog.architecture.qualified
+      source: STANDARD.md#architecture-and-feasibility
+      description: "Planning contract specifies: Architecture choices justify reuse, complexity, feasibility and safety before dependent implementation."
+    - id: backlog.roadmap.executable
+      source: STANDARD.md#roadmap-and-dependencies
+      description: "Planning contract specifies: Roadmaps deliver useful increments with valid scoped prerequisites and distinct completion gates."
+    - id: backlog.issue.contract
+      source: STANDARD.md#work-item-contracts
+      description: "Planning contract specifies: Each selected task has a bounded observable outcome, ownership, readiness and verification contract."
+    - id: backlog.assurance.coverage
+      source: STANDARD.md#assurance-and-completion
+      description: "Planning contract specifies: Coverage, counterexamples and exact evidence distinguish plan readiness, delivery and qualification."
+    - id: backlog.persistence.reconciled
+      source: STANDARD.md#durable-planning-and-reconciliation
+      description: "Planning contract specifies: Planning state is durable in the authorized tracker, with scope-controlled idempotent reconciliation and readback."
+    - id: backlog.lifecycle.bounded
+      source: STANDARD.md#lifecycle-and-economics
+      description: "Planning contract specifies: Plans evolve by scoped evidence deltas with proportional research, context and estimation costs."
   afds-doc-writer:
     rules:
     - id: afds.metadata.required
