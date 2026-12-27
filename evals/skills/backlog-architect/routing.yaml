@@ -47,3 +47,13 @@ cases:
   prompt: "Recover all applicable legacy obligations and propose a successor roadmap; do not yet test the implementation."
   selected_skills: ["backlog-architect"]
   rejected_skills: ["qa-change-verifier"]
+- id: delivery-reconciliation
+  kind: positive
+  prompt: "Reconcile the successor project roadmap and inherited requirements against actual merged, published and qualified evidence; identify the remaining work, without reviewing a candidate diff."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []
+- id: ordinary-implementation
+  kind: negative
+  prompt: "Implement this already approved small bug fix; the issue contract and acceptance criteria are complete. Do not redesign the backlog."
+  selected_skills: []
+  rejected_skills: ["backlog-architect"]

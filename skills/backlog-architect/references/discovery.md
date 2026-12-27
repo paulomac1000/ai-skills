@@ -30,9 +30,11 @@ Record the first useful scenario and what is deliberately outside it.
 For migration or recovery, establish source repositories, selected exact SHA,
 relevant branches/PRs, and as-of issue/comment snapshot with complete available
 pagination. Include source code and validators, negative tests and fixtures,
-deployment/configuration, open and closed issues and material comments,
-reviews, releases, ADRs, incident reports, authorized runtime and actual
-consumer contracts. Inventory data/workflows and operational custody separately
+deployment/configuration and CI, open and closed issues and material comments,
+reviews, releases, ADRs, incident reports, operative instructions, user briefs,
+relevant commit history, authorized session exports/retrospectives, runtime
+and actual consumer contracts. Include the current successor backlog. Treat
+memory or another agent's summary as a lead, not independent evidence. Inventory data/workflows and operational custody separately
 from code. For each category record denominator, identified, fetched,
 examined, extracted, exclusions and unknowns. A file count or tree traversal
 does not establish semantic examination. Process batches; checkpoint each
@@ -41,11 +43,29 @@ selected-MVP coverage are different scopes.
 
 For each finding record a source permalink/revision, assertion and scope.
 Owner-accepted, proposed, superseded and unknown are authority states;
-documented, implemented, test-defined, executed, live-observed and independently
-qualified are evidence distinctions. They can coexist. Record closure reason
+documented, implemented, test-defined, executed, integrated, published,
+deployed, end-to-end qualified and currently live-observed are independent
+evidence distinctions. They can coexist; neither a tag nor deployment proves
+current use. Record exact subject, revision, observation time, scope, source
+and invalidation conditions. Record closure reason
 (completed, duplicate/transfer, canceled, unknown), later decision or
 regression, actual deployment versus current runtime and unresolved conflicts.
 Never choose a newer comment merely because it is newer.
+
+## Diagnose the predecessor
+
+For recovery or replacement, reconstruct the original user workflow, reason for
+change and actual gap between desired and achieved value (including manual
+steps, rework and cost). A successful predecessor may have no failure to
+explain; do not invent one. Use an issue/comment or existing decision record for each
+material causal finding: symptom and observation; hypothesis; supporting and
+contradicting evidence; confirmed/refuted/unknown cause; discriminating probe;
+proposed corrective decision. Check overbuilt scope, duplicate capabilities,
+implementation failures, unrealistic tests, unavailable runtime/permissions,
+operator intervention and repeated analysis without progress. Do not assume
+architecture was the sole cause; do not turn unverified retrospective claims
+into requirements. Link each material lesson to an actual changed constraint,
+criterion or decision, or record why no action is justified.
 
 ## Extract and decide
 
@@ -58,11 +78,24 @@ operation identity and do not duplicate an effect. The replacement can use the
 canonical provider's readback if it actually proves this invariant. The table
 itself need not be ported.
 
-Maintain a compact requirements/verification map with REQ identity, exact
-source and authority, observable obligation, applicability/criticality,
-disposition, owner, target issue/AC, proof strategy, current evidence/status
-and residual. Example disposition terms: reuse, adapt, replace, transfer,
-defer, approved-retire, investigate. Distinguish decision from qualification,
+Maintain a compact requirements verification matrix (RVM) in the tracker.
+A row or linked record carries: stable REQ ID; exact source/revision, authority
+and evidence grade; rationale and atomic observable obligation; applicability
+and criticality; disposition and decision reference; owner and target issue/AC;
+positive and discriminating negative proof (or reason not applicable);
+implementation/evidence links, qualification and residual risk. Example:
+
+| Requirement/source | Decision/owner/target | Verification/status |
+| --- | --- | --- |
+| REQ-01: no repeated effect after lost ACK; pinned negative test; required | REUSE proposed; provider owner; target issue AC-02 | Simulate loss after effect, observe same identity and one effect; mapped, not run, qualification unknown |
+
+Use the existing project vocabulary. Example dispositions: REUSE, ADAPT/PORT,
+SUPERSEDE_WITH_PROOF, SKILL+EVAL (semantic behavior only), TRANSFER,
+OWNER_APPROVED_RETIRE, PENDING. Record DEFER as schedule/trigger, not fulfillment.
+Track mapping, implementation, proof designed/executed, PASS/FAIL/UNKNOWN/N/A,
+and current/stale/missing evidence separately. A proposed REUSE or replacement
+is not qualified until proof exists. Link actual implementation and evidence
+when available. Distinguish decision from qualification,
 and defer from retirement. Keep pending questions open; no loss of mandatory
 behavior without owner approval. Map newly introduced risks too. Multiple
 sources can justify one requirement; multiple related requirements can map to
@@ -78,7 +111,10 @@ inventory retained functions, users, consumer contracts, endpoints, schedules,
 data, identities/grants, pending effects, backups and ownership. Each retained
 workflow needs a disposition, owning issue and acceptance. Separate code,
 knowledge, data, host relocation, user cutover and retirement. Qualify state
-transfer/restore and rollback as applicable; do not activate two writers or
+transfer/restore and rollback as applicable; plan isolated acceptance, pilot or
+read-only shadow if useful, cutover by consumer/workflow, target readback,
+rollback triggers and retention. A shadow must not duplicate real effects.
+Do not activate two writers or
 notification senders for the same effect. A first useful new release is not
 proof of safe legacy retirement. Archive or remove only with authorization
 and observed required terminal state.

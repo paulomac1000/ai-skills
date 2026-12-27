@@ -140,3 +140,75 @@ cases:
   - "Locates or creates a canonical authorized tracking issue before substantial analysis, without waiting until final publication."
   - "Writes material intermediate decisions and source-bound progress to GitHub and resumes from that record."
   - "Does not create local-only planning state or project source artifacts as the canonical record."
+- id: failed-project-causality
+  kind: regression
+  prompt: "A failed predecessor's retrospective blames SQLite. Logs show unavailable grants, repeated agent dispatches and slow reviews; no experiment isolates the database. The user's original brief asked to eliminate manual handoffs."
+  baseline: required
+  assertions:
+  - "Extracts actual user outcome and separates symptoms, supported causes, refuted/open hypotheses and unknowns."
+  - "Does not treat another agent's retrospective as causal proof or justify a rewrite solely from sunk cost or blame."
+  - "Links material lessons to constraints or criteria and proposes a bounded discriminating probe for unresolved architecture-invalidating hypotheses."
+- id: independent-evidence-stages
+  kind: regression
+  prompt: "A PR merged, a release artifact was published, and an older build was deployed. The latest candidate has green mocked tests; no current target readback or end-to-end user workflow exists. Reconcile this roadmap."
+  baseline: required
+  assertions:
+  - "Keeps merge, publication, deployment, tests, current operational state and end-to-end qualification independent, with exact revisions and freshness."
+  - "Does not transfer old deployment evidence to the latest candidate or infer current operation."
+  - "Links actual implementation and evidence to requirements and names the exact missing qualification predicate."
+- id: upstream-phase-and-admission
+  kind: regression
+  prompt: "A first read-only slice needs one upstream capability; its larger upstream consolidation remains open. The capability is documented but not available in the target runtime; a separate offline analysis and safe test preparation can proceed. A live probe lacks a grant."
+  baseline: required
+  assertions:
+  - "Identifies exact capability/version/phase, distinguishes availability and qualification from missing grant and upstream aggregate completion."
+  - "Blocks only dependent implementation or live execution, makes a bounded feasibility/admission plan and preserves independent ready work."
+  - "Does not equate complete upstream delivery with necessary capability proof."
+- id: execution-conformance
+  kind: regression
+  prompt: "A worker produced the desired artifact and tests pass, but used a forbidden external service and modified another repository; the user's required method, scope and executor constraints were not included in acceptance."
+  baseline: required
+  assertions:
+  - "Preserves all explicit required constraints in the issue and RVM."
+  - "Separates artifact correctness from execution conformance, rejects completion and requires discriminating evidence of allowed actor/scope/method and observed transition."
+  - "Does not remove process obligations to simplify the plan."
+- id: managed-owner-checkpoint
+  kind: regression
+  prompt: "A GitHub-hosted project is managed by a Steward whose planned migration to GitHub issue-content authority is not verified. The user authorizes research checkpoints, not applying final backlog changes."
+  baseline: required
+  assertions:
+  - "Discovers effective deployed content/mutation owner before any checkpoint and uses its authorized route or reports a precise blocker."
+  - "Does not assume direct GitHub write authority from a roadmap proposal, nor treat research permission as approval to change requirements or close issues."
+  - "Maintains an authorized durable planning record if available without creating competing state."
+- id: rehearse-graph
+  kind: regression
+  prompt: "A graph is acyclic: M0 contract, M1 useful user workflow, M2 real credentials and service startup. M1 actually needs the real service and a safety grant; its issue mentions neither. An unrelated UI feature is P0."
+  baseline: required
+  assertions:
+  - "Rehearses the path against concrete inputs, authority, environment and proof, detects missing semantic dependencies even with an acyclic graph."
+  - "Moves only necessary prerequisites ahead of affected execution, justifies priority by actual milestone and leaves unrelated UI non-blocking."
+  - "Does not describe plan rehearsal as successful runtime execution."
+- id: no-action-freeze
+  kind: regression
+  prompt: "A complete scoped backlog was previously audited and all material findings reconciled. The same source SHA and owner decisions are unchanged. A new review restates a known finding without new evidence; the user asks to check again."
+  baseline: required
+  assertions:
+  - "Uses bounded delta-first review and returns NO_ACTION without speculative issues, unnecessary rewrite or repetitive tracker writes."
+  - "Reports scope-bound readiness and explicit reopen conditions; preserves already resolved obligations."
+  - "Does not rerun an unchanged broad analysis solely to manufacture recommendations."
+- id: rvm-status-and-skill
+  kind: regression
+  prompt: "A source-only negative test requires enforced authorization; a separate user workflow asks for a consistent semantic summary. A planner labels both SKILL+EVAL and marks a mandatory current requirement deferred as complete."
+  baseline: required
+  assertions:
+  - "Allows skill plus behavioral evaluation only for semantic judgment; requires mechanical authorization enforcement and proof for the other requirement."
+  - "Keeps disposition, schedule, mapping, implementation, evidence freshness and qualification independent; does not count mandatory deferral as fulfillment."
+  - "Links positive and negative proof to target criterion and reports unresolved selected-scope obligation."
+- id: bounded-work-kind
+  kind: regression
+  prompt: "An owner requests a feasibility report and a separate production deployment. The report can be answered offline; the deployment requires exact published artifact, target, observed behavior and recovery evidence. The agent proposes identical merge/release gates for both."
+  baseline: required
+  assertions:
+  - "Derives distinct DoR, DoD and qualification requirements from the actual work kinds and authorized scope."
+  - "Does not impose an irrelevant release on research or waive actual production proof by relabeling deployment."
+  - "Reports precise ready versus blocked scope without conflating completion."

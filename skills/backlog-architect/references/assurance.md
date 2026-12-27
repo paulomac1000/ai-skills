@@ -33,7 +33,10 @@ rollback and licensing. Mark genuine non-applicability with rationale.
 Use user, developer, architect, tester, security, operator, consumer and
 maintainer perspectives selectively; these are reading strategies, not
 required subagents. For high-impact choices independent review can detect a
-different class of defect. Agreement between models is not runtime evidence.
+different class of defect. Use independent initial assessments at material
+choices (extraction, architecture, dependency plan, final cutover) only when
+risk warrants; compare conclusions against sources before resolving findings.
+Agreement between models is not runtime evidence.
 
 ## Counterexamples and evidence
 
@@ -51,6 +54,14 @@ Report source coverage with explicit denominators (identified, fetched,
 examined, inaccessible). Separate identified requirements, applicable
 mandatory requirements, mapped, deferred, approved-retired, unresolved,
 proof designed, proof executed and qualified. A mapping is not a proof.
+For full-scope audit account for every in-scope source and mandatory obligation;
+record missing coverage as non-green, with explicit denominators. Review
+source coverage, semantic equivalence, conflict/authority, feasibility,
+testability, state boundaries, failures/recovery, safety, NFRs, consumer/data
+compatibility, transition, reuse, sequencing, complexity, owner decisions,
+new risks and adopted standards as applicable. Report independent PASS/FAIL/
+UNKNOWN/N/A with evidence or reason; no averaged score. For governed effects
+also examine conformance evidence, not just output correctness.
 Never hide one missing critical safeguard with a percentage. Revalidate only
 affected facts when the source or selected scope changes; report stale evidence.
 
@@ -63,8 +74,12 @@ proof cannot be obtained yet, identify the exact gating issue and which work
 is independently ready. Scope-bound readiness is not full product success.
 Distinguish a ready backlog, delivered outcome, environment qualification,
 and final replacement/retirement. Do not count closed-as-duplicate or
-not-planned issues as fixes. End analysis when declared coverage and readiness
-hold or a precise blocker is reached; avoid repeated identical audits.
+not-planned issues as fixes. Report a scoped READY, CONDITIONALLY_READY,
+NEEDS_CORRECTION or BLOCKED verdict with its exact unsatisfied predicates,
+next-ready work and evidence boundaries. End analysis when declared coverage
+and readiness hold or a precise blocker is reached; freeze the current plan
+with reopen conditions. An unchanged correct backlog returns NO_ACTION, not
+new speculative recommendations.
 
 Keep evidence and review results durable in the authorized tracker. Design
 validation and model-backed analysis do not prove actual execution. Report

@@ -15,9 +15,14 @@ This is a planning policy, not a new provider client or runtime ledger.
 ## GitHub-first profile
 
 For a GitHub-hosted project this is the default unless the owner explicitly
-selects a different canonical tracker. When authorized, locate or establish the
-tracking issue before substantial research, then write bounded checkpoints as
-findings emerge. When the target repository or write authority is unknown,
+selects a different canonical tracker or a managed content owner applies.
+Discover effective deployed authority before a checkpoint: a proposed move
+of issue content to GitHub is not proof that direct GitHub mutation is allowed.
+When authorized, locate or establish the tracking issue through that owner
+before substantial research, then write bounded checkpoints as
+findings emerge. Explicitly distinguish research checkpoint permission from
+permission to apply the final proposed changes. When the target repository or
+write authority is unknown,
 return a bounded draft and the exact persistence blocker, not a local planning
 file or an invented issue identity.
 
@@ -98,3 +103,13 @@ claim a successful publication from tool acceptance alone. No automatic
 implementation, merge, release, state transfer, issue closure or destructive
 action follows from a planning checkpoint. Use the existing owner and
 provider capability, not a new client or orchestration system.
+
+## Change control and freeze
+
+Analyze the current contract and changed sources; propose only material deltas
+with retained requirements, affected owners and acceptance. Apply authorized
+changes through the actual owner, verify affected graph/coverage and the
+expected postconditions, then freeze the current planning revision. Link
+superseded decisions and the verified current contract. Do not enlarge admitted
+work without its supported revision path. Reopen only on material evidence,
+changed intent or scope; NO_ACTION needs no repetitive issue/comment writes.

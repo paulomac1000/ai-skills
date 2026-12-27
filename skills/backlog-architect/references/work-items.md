@@ -25,7 +25,11 @@ Omit inapplicable headings rather than fill them with boilerplate.
 - Prerequisites and readiness: required phase or criterion, external capability,
   grant/environment and unresolved decisions; soft ordering separately.
 - Acceptance: stable criterion identities, observable positive behavior and
-  applicable negative controls; evidence method, subject and producer.
+  applicable negative controls; evidence method, subject and producer. State
+  the expected transition or refusal, relevant initial state and observation.
+  Record required method, executor, capability, constraint, evidence,
+  verification, prohibition, scope and publication obligations where present.
+  For governed effects separate result correctness from execution conformance.
 - Completion: appropriate work kind/delivery boundary, remaining risks,
   recovery/rollback when relevant, related decisions and evidence links.
 
@@ -35,7 +39,14 @@ discriminating experiment/evidence, expected decision output and stopping
 condition. An unknown capability becomes a feasibility task or a named
 blocker, not a speculative implementation task. Avoid requiring PR, release,
 or deployment for a pure decision. Do not assign new labels or owners merely
-to impose a taxonomy.
+to impose a taxonomy. For OSG/Steward-managed work use the currently deployed
+requirement, readiness and finding-reporting contracts; the planning vocabulary
+is a projection, not a new WorkSpec or runtime requirement ledger. If OSG is
+actually in use, discover its installed explicit-user-task reconciliation and
+reporting-to-project-steward guidance and existing READY/TRIAGE and
+NEW/EXTEND/CONFIRM/NO_ACTION semantics; map proposals to those supported
+contracts rather than inventing runtime states. Other hosts retain their own
+contract. Never assume a guide or a pending upstream issue is deployed.
 
 ## Readiness and composition
 
@@ -46,6 +57,16 @@ implementation a missing required decision blocks it. An unavailable
 environment may permit bounded offline work but not live acceptance.
 Define how aggregate completion differs from completing a child or phase.
 
+Choose delivery predicates appropriate to the admitted work: research/decision
+(question answered with evidence), documentation (validated current contract),
+implementation (exact code/test acceptance), integration (actual interactions),
+release (published exact artifact), deployment (verified target identity and
+installed behavior), migration (state/consumer continuity), retirement (observed
+safe withdrawal). Apply existing domain verification owners. Define DoR, DoD and
+required qualification separately; use only applicable profiles, but do not
+waive a required gate by relabeling the task. Include a bounded estimate and
+uncertainty when useful.
+
 Group obligations with one coherent acceptance and mutation owner. Split
 independent effects into owner tasks linked to an aggregate issue when useful.
 Do not group unrelated defects merely because they share a subsystem or label.
@@ -55,7 +76,10 @@ Do not fragment every acceptance criterion into an issue.
 
 Compare objective, current contract, existing criteria and evidence. Classify
 new independent objective, extend, confirm, no action, superseded/absorbed,
-prerequisite or independent shared invariant. For a consolidation, propose
+prerequisite or independent shared invariant. If a contract itself is wrong,
+propose an explicit revision, retained requirements and superseded criteria;
+when evidence merely repeats known facts, CONFIRM only if it adds material
+proof, otherwise NO_ACTION. For a consolidation, propose
 survivor and source-to-target mapping of all active criteria, evidence,
 dependencies, risks/waivers, priority and phase boundaries. Preserve urgent
 phases independently deliverable and earlier accepted decisions. Review
