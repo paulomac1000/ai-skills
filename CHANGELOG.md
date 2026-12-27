@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.38.0 - Unreleased
+
+### Added
+
+- `backlog-architect`: evidence-based greenfield and successor-project planning, requirement inheritance, incremental roadmaps, actionable work-item contracts, scoped assurance, and GitHub-first planning checkpoints with safe reconciliation.
+
 ## 3.37.0 - Unreleased
 
 ### Changed

@@ -1,0 +1,49 @@
+schema_version: 1
+skill: backlog-architect
+suite: routing
+cases:
+- id: greenfield
+  kind: positive
+  prompt: "I want a new app to track household maintenance but have no plan. Design the first useful roadmap and GitHub backlog."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []
+- id: successor
+  kind: positive
+  prompt: "Replace our stalled prototype with a simpler architecture and recover its valuable behavior from issues, tests and code."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []
+- id: single-issue
+  kind: positive
+  prompt: "Turn this confirmed bug into an actionable GitHub issue with a minimal scope and acceptance criteria."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []
+- id: reconcile
+  kind: positive
+  prompt: "Audit our project roadmap for duplicated issues, obsolete decisions and missing dependencies; suggest changes without writing."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: []
+- id: qa-only
+  kind: negative
+  prompt: "Review the exact candidate PR and determine whether its tests prove the existing issue criteria."
+  selected_skills: ["qa-change-verifier"]
+  rejected_skills: ["backlog-architect"]
+- id: ci-only
+  kind: negative
+  prompt: "Design the locked local and hosted CI quality gate for a Python repository."
+  selected_skills: ["ci-cd-architect"]
+  rejected_skills: ["backlog-architect"]
+- id: skill-authoring
+  kind: negative
+  prompt: "Create a portable Agent Skill for a recurring software review workflow."
+  selected_skills: ["skill-architect"]
+  rejected_skills: ["backlog-architect"]
+- id: planning-vs-readme
+  kind: collision
+  prompt: "Design the roadmap and actionable issues for a new repository, not a README or repository instructions."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: ["readme-architect","agents-md-architect"]
+- id: migration-vs-proof
+  kind: collision
+  prompt: "Recover all applicable legacy obligations and propose a successor roadmap; do not yet test the implementation."
+  selected_skills: ["backlog-architect"]
+  rejected_skills: ["qa-change-verifier"]

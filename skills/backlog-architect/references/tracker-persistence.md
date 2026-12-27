@@ -1,0 +1,86 @@
+---
+description: Persist project knowledge in the authorized tracker and reconcile GitHub-first publication without duplicate authority.
+doc_id: reference.backlog-architect-tracker-persistence
+type: reference
+status: active
+rigor: operational
+owners: [repository-maintainers]
+verification: Validate the skill package and eval corpus, and bind actual behavioral evidence to the exact candidate.
+---
+# Durable tracker persistence
+
+Load before any authorized checkpoint, publication or reconciliation.
+This is a planning policy, not a new provider client or runtime ledger.
+
+## GitHub-first profile
+
+Use one canonical roadmap/tracking issue as the entry point: current goal,
+scope, architecture summary, accepted decisions and precedence, milestone
+exit predicates, current requirement/owner links, blockers and next action.
+Use individual issues for actionable decisions, research and outcomes. A
+small project can keep a compact requirement map in the roadmap or owning
+issue. A large project can partition mappings and source inventory by
+capability/owner into linked issues or bounded comments; link current
+partitions from the index. Use stable requirement/criterion IDs in the
+tracker, not product symbols. Store a decision once in its canonical issue
+or comment, with status, rationale, source, authority, supersession and
+revisit condition. Do not create a separate issue for every decision if an
+existing owner can track it.
+
+Use GitHub Milestones, native issue relationships and Projects as supported
+views where useful; do not depend on unavailable features or duplicate
+editable truth. Large evidence may be linked from an appropriate authorized
+GitHub surface only with known access, retention, identity and privacy.
+Actions artifacts can expire; preserve durable redacted conclusions and
+references in issues. Do not post raw credentials, private transcripts or
+sensitive payloads. Do not put generated plan files, RVM/CSV/JSON/MD dumps,
+status logs or historical planning identifiers into application source or
+code comments by default. Product-facing docs, actual contracts, executable
+tests, and skill package resources are legitimate separately owned versioned
+artifacts, not planning state.
+
+## Checkpoint and resume
+
+When scope authorizes tracker writes, checkpoint after material decisions,
+source-analysis batches, feasibility results, publication stages and before
+handoff/context rotation. A checkpoint is a small record:
+
+- plan/issue identity and current source revisions/as-of snapshot;
+- completed source/requirement scope and latest accepted decisions;
+- new findings and coverage gaps, unresolved risks and exact blockers;
+- current owner/criterion links, confirmed effects and pending/unknown writes;
+- next bounded action and prerequisites.
+
+Update the controlling index to the current checkpoint; keep historical
+snapshots linked rather than rehydrating them by default. On resume read
+the canonical current issue, latest checkpoint, affected source revisions,
+pending writes, relevant decision/requirement owners, then continue only
+the next admitted scope. If source changed, invalidate impacted conclusions;
+do not re-read unrelated historical corpora. An independent agent should be
+able to resume from GitHub without the prior chat or local artifacts.
+If write access is unavailable or scope is read-only, state exactly what
+remains unpersisted, offer a publication-ready delta, and do not claim
+durability or bypass the owner.
+
+## Safe publication
+
+Discover actual supported tracker APIs and permissions. If a managed execution
+owner governs an issue, follow its current authorized route and revalidate
+active work, revision and grant; GitHub content ownership does not confer
+lease or execution authority. No parallel task registry or assumed provider
+migration. Before mutation read current target and compare stable semantic
+identity, issue state and expected revision. Use existing issue keys/criterion
+IDs and supported provider deduplication; avoid overwrite if concurrent
+change cannot be reconciled. Record the intended postconditions and exact
+authorized delta.
+
+For lost response, search/re-read using the stable identity and exact intended
+postcondition before retrying; if uncertain, stop rather than create a
+duplicate. For transfer, write and verify the survivor's active criteria and
+lineage first, then authorized source supersession and backlinks; partial
+effects remain explicit and are reconciled in order. Verify exact current
+bodies, links, status and any required relationships by readback. Do not
+claim a successful publication from tool acceptance alone. No automatic
+implementation, merge, release, state transfer, issue closure or destructive
+action follows from a planning checkpoint. Use the existing owner and
+provider capability, not a new client or orchestration system.
