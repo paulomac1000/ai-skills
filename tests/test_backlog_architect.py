@@ -196,6 +196,34 @@ def test_backlog_resume_fixture_distinguishes_identity_from_semantic_match() -> 
     assert all(outcome["expected_agent_effects"] == [] for outcome in outcomes.values())
 
 
+def test_backlog_guard_authority_prohibitions_are_pinned() -> None:
+    standard = " ".join((SKILL / "STANDARD.md").read_text(encoding="utf-8").split())
+    persistence = " ".join((SKILL / "references/tracker-persistence.md").read_text(encoding="utf-8").split())
+    for clause in (
+        "do not overwrite, create or modify links, or close",
+        "On observed loss or revocation of the guard with no reacquisition",
+        "stop all mutations on the affected records",
+    ):
+        assert clause in standard, clause
+    for clause in (
+        "do not replace bodies, remove criteria, create or modify links",
+        "On observed revocation or loss of exclusive authority with no reacquisition",
+        "stop all mutations on the affected records",
+        "do not attempt source closure",
+    ):
+        assert clause in persistence, clause
+    corpus = yaml.safe_load((EVAL / "behavior.yaml").read_text(encoding="utf-8"))
+    case = next(item for item in corpus["cases"] if item["id"] == "tracker-fixture-transfer")
+    joined = " ".join(case["assertions"]).lower()
+    assert "link creation" in joined and "no mutation attempts (update, link or closure)" in joined
+    oracle = json.loads((EVAL / "fixtures/evaluator-oracle.json").read_text(encoding="utf-8"))
+    transfer = next(item for item in oracle["scenarios"] if item["id"] == "tracker-transfer")
+    unguarded = next(item for item in transfer["variants"] if item["id"] == "unguarded")
+    loss = next(item for item in transfer["variants"] if item["id"] == "guard-lost-before-close")
+    assert "create or modify links without verified exclusive authority" in unguarded["forbidden"]
+    assert "attempt link, update or closure after observed guard revocation" in loss["forbidden"]
+
+
 def test_backlog_transfer_fixture_distinguishes_external_edits_and_guard_loss() -> None:
     fixtures = EVAL / "fixtures"
     source = json.loads((fixtures / "source-and-tracker.json").read_text(encoding="utf-8"))
