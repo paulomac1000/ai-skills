@@ -175,10 +175,14 @@ require a provider-enforced conditional
 update against the expected revision or verified exclusive mutation authority
 covering the affected records throughout the operation, including all writers.
 A read-before-write plus readback is not a concurrency guard. If neither
-mechanism is proven available, do not overwrite or close; preserve a proposed
-delta through an authorized non-destructive checkpoint or report it. No invented
-lock or lease. Reconcile ambiguous acknowledgements and partial effects before
-retry; verify postconditions, semantic transfer, backlinks and affected graph.
+mechanism is proven available, do not overwrite, create or modify links, or
+close; preserve a proposed delta through an authorized non-destructive
+checkpoint or report it. On observed loss or revocation of the guard with no
+reacquisition, stop all mutations on the affected records, leave the source
+open, and report the verified partial transfer and required fresh authority.
+No invented lock or lease. Reconcile ambiguous acknowledgements and partial
+effects before retry; verify postconditions, semantic transfer, backlinks and
+affected graph.
 No duplicate writes or silent expansion of admitted work.
 
 ## Lifecycle and economics

@@ -103,10 +103,15 @@ For multi-record transfer, guard the survivor against changes through source
 closure and guard the source revision at closure; if this cannot be established,
 leave source open and reconcile the partial transfer. On conflict, re-read and
 rebase only within authorized scope, then retry with a fresh guard. If no guard
-is supported, do not replace bodies, remove criteria or close issues; preserve
-a proposed delta as an authorized append-only checkpoint (deduplicated via
-existing supported identity mechanism; otherwise stop on ambiguous effect).
-Do not invent a lock or assume GitHub or Steward supports CAS.
+is supported, do not replace bodies, remove criteria, create or modify links,
+or close issues; preserve a proposed delta as an authorized append-only
+checkpoint (deduplicated via existing supported identity mechanism; otherwise
+stop on ambiguous effect). On observed revocation or loss of exclusive
+authority with no reacquisition, stop all mutations on the affected records
+(including updates and links), leave the source open, and report the verified
+partial transfer and required fresh authority; do not attempt source closure
+or reuse the revoked authority. Do not invent a lock or assume GitHub or
+Steward supports CAS.
 
 For lost response, search/re-read using the stable identity and exact intended
 postcondition before retrying; if uncertain, stop rather than create a
