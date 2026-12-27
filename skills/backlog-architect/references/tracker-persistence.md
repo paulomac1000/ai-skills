@@ -89,9 +89,24 @@ active work, revision and grant; GitHub content ownership does not confer
 lease or execution authority. No parallel task registry or assumed provider
 migration. Before mutation read current target and compare stable semantic
 identity, issue state and expected revision. Use existing issue keys/criterion
-IDs and supported provider deduplication; avoid overwrite if concurrent
-change cannot be reconciled. Record the intended postconditions and exact
-authorized delta.
+IDs and supported provider deduplication. For creation of a unique canonical
+record, require a provider-enforced unique/idempotent operation or verified
+exclusive creation authority; two concurrent searches can both see absence.
+When neither is available, propose the new record without creating duplicates.
+Record intended postconditions.
+For any overwrite or lifecycle transition (including source closure), require
+a supported atomic compare-and-set against the expected revision, or verified
+exclusive mutation authority covering all writers and records for the entire
+operation. Verify the actual provider guarantee; a timestamp, repeated read,
+user permission, local mutex or post-write readback alone is not a guard.
+For multi-record transfer, guard the survivor against changes through source
+closure and guard the source revision at closure; if this cannot be established,
+leave source open and reconcile the partial transfer. On conflict, re-read and
+rebase only within authorized scope, then retry with a fresh guard. If no guard
+is supported, do not replace bodies, remove criteria or close issues; preserve
+a proposed delta as an authorized append-only checkpoint (deduplicated via
+existing supported identity mechanism; otherwise stop on ambiguous effect).
+Do not invent a lock or assume GitHub or Steward supports CAS.
 
 For lost response, search/re-read using the stable identity and exact intended
 postcondition before retrying; if uncertain, stop rather than create a
@@ -113,3 +128,9 @@ expected postconditions, then freeze the current planning revision. Link
 superseded decisions and the verified current contract. Do not enlarge admitted
 work without its supported revision path. Reopen only on material evidence,
 changed intent or scope; NO_ACTION needs no repetitive issue/comment writes.
+
+For checkpoint compaction preserve prior exact revisions once and verify semantic
+preservation. Bound retrieval to changed sources and owner contracts. For
+uncertain material estimates use comparable optimistic/base/conservative
+ranges; include measured repair, review, wait, operator and qualification costs.
+Do not infer token use or elapsed time from character or commit counts.
