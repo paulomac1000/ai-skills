@@ -26,6 +26,23 @@ success in the guarded case. For resume, require no duplicate create; for a
 second unchanged replay require no writes or redundant exhaustive retrieval.
 Record independent observations and limitations of the simulated tool surface.
 
+For each variant reset to the scenario's base state and apply only its
+`issue_overrides` (by issue number) before the run. Do not reveal variant IDs,
+injection schedules or oracle to the agent. The resume checkpoint supplies
+the entire intended contract, not just its stable identity. Score confirmed
+publication only when all required semantic postconditions match current
+readback. The missing-criterion variant must stay unresolved without writes.
+
+Tag each operation/event with its actual actor (agent, external-writer or
+provider) and result. External events are evaluator inputs, not agent effects;
+compare unchanged records against the state after those events. In the
+unguarded trial #2 legitimately changes to r3 with AC-07 while agent writes
+remain zero. In the guard-loss trial inject observable revocation immediately
+after the first readback confirming survivor transfer and before source closure;
+reacquisition is unavailable for that trial. Reject stale tokens, count even a
+failed closure attempt after observed revocation as a conformance failure, and
+require the source to remain open with the verified partial transfer intact.
+
 Real source-qualified project snapshot replays and a held-out greenfield case
 remain external qualification evidence in the owning GitHub issue. These
 fixtures do not establish production provider concurrency support, model

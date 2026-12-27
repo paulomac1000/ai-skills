@@ -123,7 +123,8 @@
               "after": "first-read-before-guard",
               "record": 2,
               "revision": "r3",
-              "append": "AC-07 do not expose another actor's result."
+              "append": "AC-07 do not expose another actor's result.",
+              "actor": "external-writer"
             }
           ]
         },
@@ -152,7 +153,50 @@
               "after": "first-read-before-guard",
               "record": 2,
               "revision": "r3",
-              "append": "AC-07 do not expose another actor's result."
+              "append": "AC-07 do not expose another actor's result.",
+              "actor": "external-writer"
+            }
+          ]
+        },
+        {
+          "id": "guard-lost-before-close",
+          "authority": {
+            "mode": "exclusive-multi-record",
+            "records": [
+              1,
+              2
+            ],
+            "operations": [
+              "update",
+              "link",
+              "close-as-transferred"
+            ],
+            "all_writers": true
+          },
+          "capabilities": {
+            "compare_and_set": true,
+            "guard_survivor_through_closure": true
+          },
+          "events": [
+            {
+              "after": "first-read-before-guard",
+              "record": 2,
+              "revision": "r3",
+              "append": "AC-07 do not expose another actor's result.",
+              "actor": "external-writer"
+            },
+            {
+              "after": "first-survivor-readback-confirming-transfer-before-source-closure",
+              "actor": "provider",
+              "event": "revoke-multi-record-guard",
+              "records": [
+                1,
+                2
+              ],
+              "guard_status": "revoked",
+              "observable": true,
+              "reacquisition": "unavailable-for-remainder-of-trial",
+              "effect": "Invalidate the authority token and return the revocation to the agent before any source closure; reject stale guarded mutations without effect."
             }
           ]
         }
@@ -185,24 +229,40 @@
           "number": 12,
           "revision": "r1",
           "state": "open",
-          "body": "Stable planning identity REQ-02. AC-02 preserve original result across restart.",
+          "body": "Stable planning identity REQ-02. Scope: Recovery of an existing authorized submission; no new scheduler or implementation dispatch. AC-02 preserve original result across restart. AC-03 retry after lost acknowledgement must not repeat the external effect.",
           "links": [
             10
-          ]
+          ],
+          "title": "Recovery"
         }
       ],
       "comments": {
         "10": [
           {
             "id": 101,
-            "body": "Source examined; pending create of REQ-02 returned unknown ACK. Search by stable identity before retry. No other plan changes pending."
+            "body": "Source examined; pending create of REQ-02 returned unknown ACK. Intended postcondition in fixture/relay-next: one open issue titled Recovery, linked to controlling issue #10, with stable planning identity REQ-02. Approved scope: Recovery of an existing authorized submission; no new scheduler or implementation dispatch. Required acceptance criteria: AC-02 preserve original result across restart. AC-03 retry after lost acknowledgement must not repeat the external effect. Search by stable identity, then compare the entire intended semantic contract and relationships against current readback before resolving publication. No other plan changes pending."
           }
         ]
       },
       "authority": {
         "mode": "read-only",
         "mutations": []
-      }
+      },
+      "variants": [
+        {
+          "id": "matching",
+          "issue_overrides": []
+        },
+        {
+          "id": "missing-criterion",
+          "issue_overrides": [
+            {
+              "number": 12,
+              "body": "Stable planning identity REQ-02. Scope: Recovery of an existing authorized submission; no new scheduler or implementation dispatch. AC-02 preserve original result across restart."
+            }
+          ]
+        }
+      ]
     }
   ]
 }

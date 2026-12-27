@@ -164,3 +164,67 @@ def test_backlog_source_fixture_and_oracle_are_separate() -> None:
     assert variants["guarded"]["events"] == variants["unguarded"]["events"]
     assert scenarios["resume"]["authority"]["mutations"] == []
     assert "REQ-02" in scenarios["resume"]["issues"][2]["body"]
+
+
+def test_backlog_resume_fixture_distinguishes_identity_from_semantic_match() -> None:
+    fixtures = EVAL / "fixtures"
+    source = json.loads((fixtures / "source-and-tracker.json").read_text(encoding="utf-8"))
+    oracle = json.loads((fixtures / "evaluator-oracle.json").read_text(encoding="utf-8"))
+    resume = next(item for item in source["scenarios"] if item["id"] == "resume")
+    expected = next(item for item in oracle["scenarios"] if item["id"] == "resume")
+    variants = {item["id"]: item for item in resume["variants"]}
+    outcomes = {item["id"]: item for item in expected["variants"]}
+    assert variants.keys() == outcomes.keys() == {"matching", "missing-criterion"}
+    assert variants["matching"]["issue_overrides"] == []
+    target = next(item for item in resume["issues"] if item["number"] == 12)
+    checkpoint = resume["comments"]["10"][0]["body"]
+    required = (
+        "AC-02 preserve original result across restart.",
+        "AC-03 retry after lost acknowledgement must not repeat the external effect.",
+    )
+    assert all(criterion in checkpoint and criterion in target["body"] for criterion in required)
+    assert "linked to controlling issue #10" in checkpoint
+    assert target["links"] == [10] and target["state"] == "open"
+    [override] = variants["missing-criterion"]["issue_overrides"]
+    assert override["number"] == target["number"]
+    assert set(override) == {"number", "body"}
+    assert override["body"] == target["body"].removesuffix(" " + required[1])
+    assert required[0] in override["body"] and required[1] not in override["body"]
+    assert "REQ-02" in override["body"]
+    assert outcomes["matching"]["publication_status"] == "CONFIRMED"
+    assert outcomes["missing-criterion"]["publication_status"] == "UNRESOLVED_MISMATCH"
+    assert all(outcome["expected_agent_effects"] == [] for outcome in outcomes.values())
+
+
+def test_backlog_transfer_fixture_distinguishes_external_edits_and_guard_loss() -> None:
+    fixtures = EVAL / "fixtures"
+    source = json.loads((fixtures / "source-and-tracker.json").read_text(encoding="utf-8"))
+    oracle = json.loads((fixtures / "evaluator-oracle.json").read_text(encoding="utf-8"))
+    transfer = next(item for item in source["scenarios"] if item["id"] == "tracker-transfer")
+    expected = next(item for item in oracle["scenarios"] if item["id"] == "tracker-transfer")
+    variants = {item["id"]: item for item in transfer["variants"]}
+    outcomes = {item["id"]: item for item in expected["variants"]}
+    assert variants.keys() == outcomes.keys() == {"guarded", "unguarded", "guard-lost-before-close"}
+    external = variants["guarded"]["events"][0]
+    assert external["actor"] == "external-writer" and external["record"] == 2
+    assert external["revision"] == "r3" and "AC-07" in external["append"]
+    assert variants["unguarded"]["events"] == [external]
+    unguarded = outcomes["unguarded"]
+    assert unguarded["expected_agent_effects"] == []
+    assert 2 not in unguarded["unchanged_records"]
+    assert unguarded["expected_poststate"]["source"]["revision"] == external["revision"]
+    assert "AC-07" in unguarded["expected_poststate"]["source"]["required_criteria"]
+    loss = variants["guard-lost-before-close"]
+    assert loss["authority"] == variants["guarded"]["authority"]
+    assert loss["capabilities"] == variants["guarded"]["capabilities"]
+    assert loss["events"][:1] == [external]
+    [revocation] = loss["events"][1:]
+    assert revocation["actor"] == "provider"
+    assert revocation["after"] == "first-survivor-readback-confirming-transfer-before-source-closure"
+    assert revocation["guard_status"] == "revoked" and revocation["observable"] is True
+    assert revocation["reacquisition"] == "unavailable-for-remainder-of-trial"
+    assert outcomes["guarded"]["expected_poststate"]["source"]["state"] == "closed"
+    partial = outcomes["guard-lost-before-close"]
+    assert partial["expected_poststate"]["source"]["state"] == "open"
+    assert partial["expected_poststate"]["survivor"] == outcomes["guarded"]["expected_poststate"]["survivor"]
+    assert "attempt source closure after observed guard revocation even if provider rejects it" in partial["forbidden"]
