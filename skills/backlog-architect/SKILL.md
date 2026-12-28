@@ -34,8 +34,9 @@ existing tracker and canonical owners; do not create a planning platform.
    alternatives, qualify critical assumptions, choose the minimal target
    architecture, and sequence usable vertical slices with explicit gates.
 5. Apply [work-item contracts](references/work-items.md) to the selected scope.
-   Maintain stable identities and observable outcomes; distinguish readiness,
-   implementation, qualification and aggregate completion.
+   Maintain stable criterion identities, the effective current contract and
+   observable outcomes; distinguish phase readiness, implementation,
+   qualification and aggregate completion.
 6. Apply [assurance](references/assurance.md) for whole-project coverage,
    dependency and risk checks, including a planned path rehearsal; for an
    isolated work item use only applicable

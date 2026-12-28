@@ -48,6 +48,42 @@ NEW/EXTEND/CONFIRM/NO_ACTION semantics; map proposals to those supported
 contracts rather than inventing runtime states. Other hosts retain their own
 contract. Never assume a guide or a pending upstream issue is deployed.
 
+## Current contract and criterion identity
+
+For nontrivial work, make the current effective contract discoverable at the
+issue entry point: accepted revision or exact source identity, scope, current
+criteria, applicable decisions and precedence, prerequisites and next-ready
+scope. Link the canonical current disposition/evidence projection and history
+rather than requiring reconstruction from accumulated comments. A linked
+accepted amendment can be normative only through the actual owner and its
+contract revision path; chronology, an append-only proposal or a worker claim
+cannot supersede authority. If precedence or currentness is unresolved,
+surface the conflict and deny affected acceptance or effects.
+
+Assign stable tracker-local AC identities when designing complex work, not
+during final audit. Keep identities across reorder and wording-only correction;
+explicitly map a semantic replacement/split/merge to retained and superseded
+obligations. Do not silently reuse an ID for a different obligation. A simple
+issue can use its existing stable criterion reference. Split material
+obligations when one can pass and another fail (e.g. correct target, installed
+bytes, loaded definition and actual behavior). Keep them in one coherent issue
+or linked subcriteria, not one issue per assertion. An RVM can own the detailed
+projection; do not maintain a second editable checklist.
+
+For each required criterion identify the smallest sufficient proof class,
+subject/initial state, expected transition or refusal, independent observer
+where required, and feasible executor/producer route. Source inspection,
+static validation, deterministic fixture, actual runtime with controlled
+dependencies, real-model semantic behavior, actual installed consumer,
+physical observation and trusted effect receipts prove different predicates.
+Use the applicable verification owner's vocabulary; these examples are not
+a new mandatory taxonomy. A real runtime test need not invoke a real model
+to prove transport or recovery. A stub cannot prove model judgment; a
+post-effect count cannot prove pre-effect enforcement. Preserve explicit
+method, independence and safety requirements; do not replace them with a
+cheaper non-equivalent class. Identify missing capabilities/grants/host and
+which independent preparation is ready.
+
 ## Readiness and composition
 
 A single task is ready only when its goal, exact scope, owner, necessary
@@ -56,6 +92,11 @@ action. For investigation the unresolved question can be the goal; for
 implementation a missing required decision blocks it. An unavailable
 environment may permit bounded offline work but not live acceptance.
 Define how aggregate completion differs from completing a child or phase.
+For each material phase identify which executor can act, the predicate and
+producer needed before its effect, and what proof permits acceptance afterward.
+Offline preparation, disposable experiment, integration, and productive use
+can have different readiness. Record not-required gates and authorized scope
+without assuming that a future acceptance gate blocks earlier safe work.
 
 Choose delivery predicates appropriate to the admitted work: research/decision
 (question answered with evidence), documentation (validated current contract),
@@ -71,6 +112,23 @@ Group obligations with one coherent acceptance and mutation owner. Split
 independent effects into owner tasks linked to an aggregate issue when useful.
 Do not group unrelated defects merely because they share a subsystem or label.
 Do not fragment every acceptance criterion into an issue.
+
+## Acceptance and settlement
+
+From the current issue or its linked canonical RVM, resolve each applicable
+criterion against the exact admitted subject and contract revision. Record
+independent evidence and verdict, unresolved/unknown or invalidated proof,
+justified N/A, owner-approved retirement, or transfer/defer/deviation with
+scope, authority, destination owner, remaining predicate and wake/catch-up.
+A deferral is not a PASS; an authorized substitute is not original execution.
+For a compound criterion preserve the independent sub-verdicts. Distinguish
+implementation, verification, delivery, qualification, administrative closure
+and formal terminal settlement. Where the tracker checkbox is not the verdict
+owner, state that explicitly and link the final current projection; neither
+an unchecked box nor a closed issue determines the outcome. Do not close as
+completed with unaccounted mandatory criteria or unresolved applicable gates;
+an explicitly authorized narrower scope/transfer preserves the residual
+obligation with its owner. Follow actual effect and closure authority.
 
 ## Reconcile existing work
 

@@ -65,6 +65,25 @@ also examine conformance evidence, not just output correctness.
 Never hide one missing critical safeguard with a percentage. Revalidate only
 affected facts when the source or selected scope changes; report stale evidence.
 
+## Executor and acceptance rehearsal
+
+For a complex or materially changed backlog, rehearse a fresh executor
+recovering the current accepted task and a separate acceptance perspective
+from the tracker entry point alone, not the author's conversation. Identify
+the exact next admissible action, required scope and capabilities, blocking
+predicate, proof route, applicable delivery boundary and expected final
+criterion dispositions. Try a stale checkpoint, conflicting historical
+decision, newly added criterion during active work, partially satisfied
+composite criterion and missing proof capability. Verify that only affected
+criteria/effects become non-ready; there is no silent scope expansion,
+invented proof, or whole-history replay when a current contract suffices.
+Compare what the executor would do with what the independent acceptor would
+require; correct material differences before expensive work. Scale rehearsal
+to risk; perspectives do not require new agents, paid trials or a new
+workflow. Actual independent review and model/runtime qualification, when
+required, remain separate evidence gates. An unchanged valid contract needs
+no additional rehearsal.
+
 ## Gate verdict
 
 For the selected plan, check zero unmapped mandatory requirements, zero

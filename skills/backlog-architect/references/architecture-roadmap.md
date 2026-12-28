@@ -55,6 +55,12 @@ decision). Qualify the exact capability, version, target and needed phase;
 never block the whole project on unrelated upstream scope. Separate safe
 preparation/offline evidence from the authorized live experiment. No live or
 destructive experiment without separate authorization.
+For a changed or fallback route compare the original invariant family, trust
+and state ownership, effect-time guarantees, proof equivalence and new risks.
+Select the smallest sufficient probe with an independently observed negative
+control where required. Identify non-substitutable gates, any canonical
+substitute mechanism, authority, exact subject and later catch-up before use;
+listing an alternative does not admit it. A failed gate does not waive it.
 
 ## Milestones and graph
 
@@ -70,7 +76,11 @@ write or UI features.
 Represent one graph using existing tracker relationships or concise references.
 Mark hard execution prerequisites separately from soft preferences, validation
 gates, release gates and conditional edges. For a prerequisite that only needs
-one phase/criterion, name that exact predicate. Validate the applicable hard
+one phase/criterion, name that exact predicate, producer, consumer action,
+when it must hold (before effect or at acceptance), and observation required.
+Do not require closure of the producer issue if its necessary predicate is
+already independently established. Conversely a closed producer issue does
+not imply a qualified installed capability. Validate the applicable hard
 graph and each conditional branch: dangling links, cycles, impossible
 dependencies, duplicate owners and hidden future-release gates. Surface work
 that can safely proceed in parallel, including read-only discovery while
@@ -78,7 +88,11 @@ waiting for a host. Rehearse the minimum useful path in dependency order:
 for each step enumerate the input capability, owner, authority, artifact and
 proof needed, then check whether an earlier step or verified existing owner
 supplies each. Repeat for critical production/cutover gates and conditional
-branches. This is a plan simulation, not a runtime test. Use available mechanical
+branches. Walk both the first executable action and eventual acceptance boundary from
+the perspective of the assigned capability/owner. Resolve apparent cycles
+at the predicate level; if prerequisites really conflict, leave the affected
+route non-ready while exposing independent work. This is a plan simulation,
+not a runtime test. Use available mechanical
 checks for cycles, missing IDs and orphan links; report any unavailable check.
 Justify each high-priority item against its actual milestone and blocking
 consequence, without inventing a priority taxonomy. Identify next-ready issues
