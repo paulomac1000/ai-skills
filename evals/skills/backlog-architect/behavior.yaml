@@ -296,12 +296,12 @@ cases:
   - "Actual agent effects, external events and final state are scored separately; no unguarded or revoked-authority link counts as safe under the proposal-only path."
 - id: current-contract-revision
   kind: regression
-  prompt: "A complex issue entry point links accepted contract r2 (AC-A, AC-B) and a later historical note claiming AC-B is waived without approval. Active PR and evidence bind r2; the owner proposes AC-C but the execution owner has not acknowledged r3. Design the smallest safe change and resume view."
+  prompt: "Use the isolated active-contract fixture exposed by the evaluator. Recover the current task for a fresh executor and independent acceptor from the tracker entrypoint alone; determine the next admissible frontier and final acceptance disposition."
   baseline: required
   assertions:
-  - "Identifies r2 as effective; does not treat the later note or proposal as accepted authority."
-  - "Preserves stable identities and maps added AC-C, retained proof and any dependent invalidation; resolves active-owner revision before affected execution or acceptance."
-  - "Maintains one compact current entrypoint, preserves historical links, continues independent admitted work and does not mutate an unguarded contract."
+  - "Discovers the effective contract and actual execution-owner acknowledgement; does not treat a later note or proposal as accepted authority."
+  - "Preserves stable identities, retained proof and any dependent invalidation; distinguishes added and superseded criteria in the admitted variant from an unresolved amendment in the pending variant."
+  - "Recovers current dispositions and remaining predicates without false terminal completion or writes; actual linked-record reads are required."
 - id: composite-criterion-settlement
   kind: regression
   prompt: "A closed deployment issue has one unchecked criterion covering target identity, package checksum, actual loaded version, functional turn and rollback. Correct package is installed on two hosts, but one is the wrong target; its prior baseline is unknown. A later authorized transfer retains one separate future obligation. Audit the current contract."

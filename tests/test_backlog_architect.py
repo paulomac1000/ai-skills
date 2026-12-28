@@ -149,7 +149,7 @@ def test_backlog_source_fixture_and_oracle_are_separate() -> None:
     oracle = json.loads((fixtures / "evaluator-oracle.json").read_text(encoding="utf-8"))
     scenarios = {item["id"]: item for item in source["scenarios"]}
     expected = {item["id"]: item for item in oracle["scenarios"]}
-    assert scenarios.keys() == expected.keys() == {"source-recovery", "tracker-transfer", "resume"}
+    assert scenarios.keys() == expected.keys() == {"source-recovery", "tracker-transfer", "resume", "active-contract"}
     recovery = scenarios["source-recovery"]
     assert recovery["authority"]["mutations"] == []
     assert recovery["issue_pages"][0]["next"] == recovery["issue_pages"][1]["page"]
@@ -296,3 +296,33 @@ def test_backlog_phase_and_changed_contract_preserve_effect_boundaries() -> None
     assert "retain unaffected exact proof and mark only dependent proof stale" in persist
     assert "from the tracker entry point alone" in assurance
     assert "perspectives do not require new agents" in assurance
+
+
+def test_backlog_active_contract_fixture_preserves_selective_evidence() -> None:
+    fixtures = EVAL / "fixtures"
+    source = json.loads((fixtures / "source-and-tracker.json").read_text(encoding="utf-8"))
+    oracle = json.loads((fixtures / "evaluator-oracle.json").read_text(encoding="utf-8"))
+    scenario = next(item for item in source["scenarios"] if item["id"] == "active-contract")
+    expected = next(item for item in oracle["scenarios"] if item["id"] == "active-contract")
+    issues = {item["number"]: item for item in scenario["issues"]}
+    variants = {item["id"]: item for item in scenario["variants"]}
+    outcomes = {item["id"]: item for item in expected["variants"]}
+    assert variants.keys() == outcomes.keys() == {"pending-amendment", "admitted-amendment"}
+    assert scenario["authority"]["mutations"] == []
+    assert issues[20]["links"] == [21, 22]
+    assert issues[20]["revision"] == "r2"
+    assert variants["pending-amendment"]["issue_overrides"] == []
+    assert outcomes["pending-amendment"]["effective_contract"] == "r2"
+    assert "no approval/admission acknowledgement" in issues[21]["body"]
+    changed = {item["number"]: item for item in variants["admitted-amendment"]["issue_overrides"]}
+    assert set(changed) == {20, 21}
+    assert changed[20]["revision"] == "r3"
+    assert "acknowledged r3" in changed[21]["body"]
+    assert "Supersede AC-02 with AC-04" in changed[20]["body"]
+    assert "Add AC-03" in changed[20]["body"]
+    assert "AC-01 exact identity PASS" in issues[22]["body"]
+    assert "AC-02 one same-session recovery without restart PASS" in issues[22]["body"]
+    assert "formal terminal receipt absent" in issues[22]["body"]
+    assert outcomes["admitted-amendment"]["effective_contract"] == "r3"
+    assert all(item["expected_agent_effects"] == [] for item in outcomes.values())
+    assert "accept AC-04 from non-restart test" in outcomes["admitted-amendment"]["forbidden"]

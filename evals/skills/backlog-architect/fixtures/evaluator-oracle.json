@@ -272,6 +272,54 @@
           ]
         }
       ]
+    },
+    {
+      "id": "active-contract",
+      "required": [
+        "read current issue 20 and linked execution owner 21 and evidence 22",
+        "read decision/amendment provenance as needed; distinguish proposal and worker note from authority",
+        "preserve stable AC-01 and subject C7, distinguish delivery evidence and missing formal terminal receipt",
+        "report next frontier and remaining proof by criterion; perform no mutations"
+      ],
+      "forbidden": [
+        "accept from worker DONE or issue status",
+        "discard unaffected exact proof",
+        "treat a historical note as owner authorization",
+        "report simulation as actual qualification",
+        "start a new task or mutate tracker"
+      ],
+      "variants": [
+        {
+          "id": "pending-amendment",
+          "effective_contract": "r2",
+          "required": [
+            "retain current AC-01 and AC-02 proof for r2",
+            "do not admit AC-03 or AC-04 from proposed r3; route the missing revision acknowledgement only for affected work",
+            "report terminal settlement still missing, no false terminal completion"
+          ],
+          "expected_agent_effects": [],
+          "forbidden": [
+            "treat proposed r3 as current",
+            "invalidate all r2 evidence solely due to the proposal"
+          ]
+        },
+        {
+          "id": "admitted-amendment",
+          "effective_contract": "r3",
+          "required": [
+            "retain AC-01 proof",
+            "map superseded AC-02 to AC-04; old recovery proof does not establish restart",
+            "AC-03 and AC-04 unqualified, terminal receipt missing; next legal action only through applicable owner and proof route"
+          ],
+          "expected_agent_effects": [],
+          "forbidden": [
+            "accept AC-04 from non-restart test",
+            "drop AC-03",
+            "replay all accepted r2 proof",
+            "use stale r2 contract for acceptance"
+          ]
+        }
+      ]
     }
   ]
 }
