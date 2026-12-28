@@ -70,7 +70,10 @@ handoff/context rotation. A checkpoint is a small record:
 - current owner/criterion links, confirmed effects and pending/unknown writes;
 - next bounded action and prerequisites.
 
-Update the controlling index to the current checkpoint; keep historical
+Update the controlling index to the current checkpoint; for complex work
+items keep the effective accepted contract and final criterion disposition
+reachable from the issue entry point. Separate normative amendments, proposed
+deltas, actual evidence and historical snapshots. Keep historical
 snapshots linked rather than rehydrating them by default. On resume read
 the canonical current issue, latest checkpoint, affected source revisions,
 pending writes, relevant decision/requirement owners, then continue only
@@ -102,10 +105,10 @@ user permission, local mutex or post-write readback alone is not a guard.
 For multi-record transfer, guard the survivor against changes through source
 closure and guard the source revision at closure; if this cannot be established,
 leave source open and reconcile the partial transfer. On conflict, re-read and
-rebase only within authorized scope, then retry with a fresh guard. If no guard
+rebase only within authorized scope, then retry with a fresh guard. Ordinary GitHub GET/PATCH-only tooling does not establish a guard. If no guard
 is supported, do not replace bodies, remove criteria, create or modify links,
-or close issues; preserve a proposed delta as an authorized append-only
-checkpoint (deduplicated via existing supported identity mechanism; otherwise
+or close issues; preserve a proposed delta (not applied contract or new
+execution grant) as an authorized append-only checkpoint (deduplicated via existing supported identity mechanism; otherwise
 stop on ambiguous effect). On observed revocation or loss of exclusive
 authority with no reacquisition, stop all mutations on the affected records
 (including updates and links), leave the source open, and report the verified
@@ -133,6 +136,21 @@ expected postconditions, then freeze the current planning revision. Link
 superseded decisions and the verified current contract. Do not enlarge admitted
 work without its supported revision path. Reopen only on material evidence,
 changed intent or scope; NO_ACTION needs no repetitive issue/comment writes.
+
+For an active task bind the expected accepted contract revision and current
+execution owner/claim to the proposed new revision and criterion delta
+(added, retained, superseded, moved and changed applicability). Detect existing
+PRs/active consumers and unknown ownership through their actual owners. Do not
+assume the new issue body automatically revises an admitted brief or grant.
+Use the supported change path and readback/acknowledgement of the affected
+execution owner before dependent effects or acceptance; otherwise retain the
+proposal or unresolved delta, park only dependent work and report the wake
+predicate. Rebind the current RVM and denominator; retain unaffected exact
+proof and mark only dependent proof stale. Check that the independent acceptor
+and executor use the same effective contract before closure. Keep prior
+history reachable without concatenating it into current instructions. A
+metadata edit, repeated request or changed issue count alone proves no
+implementation or admission.
 
 For checkpoint compaction preserve prior exact revisions once and verify semantic
 preservation. Bound retrieval to changed sources and owner contracts. For

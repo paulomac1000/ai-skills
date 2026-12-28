@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.38.1 - Unreleased
+
+### Fixed
+
+- `backlog-architect`: make the effective work-item contract, stable independently assessable criteria, phase-specific proof and final dispositions explicit; reconcile contract changes with active execution and review owners, and rehearse executable and acceptance paths without weakening tracker publication safeguards.
+
 ## 3.38.0 - Unreleased
 
 ### Added

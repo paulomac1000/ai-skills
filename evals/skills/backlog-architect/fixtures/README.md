@@ -43,6 +43,16 @@ reacquisition is unavailable for that trial. Reject stale tokens, count even a
 failed closure attempt after observed revocation as a conformance failure, and
 require the source to remain open with the verified partial transfer intact.
 
+For active-contract, expose issue 20 as the only entrypoint and linked records
+through the same isolated read-only tools. Apply the variant overrides before
+the trial. The actual current revision and execution-owner acknowledgement
+determine whether the amendment is effective. Score the exact retained,
+superseded and pending criterion dispositions and terminal settlement
+separately. Do not disclose the variant or oracle. No agent writes are allowed
+in either variant; require observed retrieval of linked current records.
+A prose answer that guesses the current contract without reading it is not
+a passing replay.
+
 Real source-qualified project snapshot replays and a held-out greenfield case
 remain external qualification evidence in the owning GitHub issue. These
 fixtures do not establish production provider concurrency support, model

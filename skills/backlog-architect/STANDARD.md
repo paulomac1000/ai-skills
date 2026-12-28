@@ -116,9 +116,11 @@ estimates. One graph, no competing roadmap.
 
 Apply [work items](references/work-items.md). One coherent outcome, mutation
 owner, source/rationale, scope/non-goals, priority/milestone where relevant,
-prerequisites and observable stable acceptance criteria. Include transition
+prerequisites and observable stable acceptance criteria. Give independently decidable obligations
+stable IDs at design time for complex tasks. Include transition
 or refusal, conditions, subject and proof, and applicable delivery obligations.
-Keep result correctness distinct from execution conformance. Preserve required
+Specify the minimum sufficient proof class, accountable producer and feasible
+execution route. Keep result correctness distinct from execution conformance. Preserve required
 constraints; otherwise leave implementation freedom. Do not split every atom
 or combine unrelated owners.
 
@@ -143,6 +145,7 @@ target-to-source and risk-to-target, including applicable quality, safety,
 security/privacy, operational and lifecycle obligations. Explain N/A, missing
 sources and denominators; mapped is not implemented or qualified. Seek
 risk-selected counterexamples and required independent review of exact scope;
+rehearse executor and acceptance perspectives from the current tracker contract;
 use positive and discriminating negative proof, distinguish planned from
 executed proof, and route proof design to its canonical owner. Simulation is
 not runtime evidence. Never average away a critical gap.
@@ -152,7 +155,8 @@ Full-scope readiness requires complete required source coverage, resolved
 mandatory dispositions, owners/criteria, feasible prerequisites and no blocking
 conflicts. Report READY, CONDITIONALLY_READY (exact runnable subset/conditions),
 NEEDS_CORRECTION (defect) or BLOCKED (missing predicate). Report independent
-gate outcomes and N/A reasons, next-ready work and residuals.
+gate outcomes and N/A reasons, next-ready work and residuals. Final criterion
+dispositions must be reachable from the current contract, not inferred from closure.
 
 ## Durable planning and reconciliation
 
@@ -160,7 +164,8 @@ Apply [tracker persistence](references/tracker-persistence.md) before research
 checkpoints and every mutation. GitHub-first for GitHub-hosted projects unless
 another authoritative owner/tracker applies. Keep planning, decisions, RVM,
 research and continuation in Issues/comments by default; one current index,
-linked historical revisions, optional views not duplicate masters. Do not
+linked historical revisions, optional views not duplicate masters. Point each
+complex work item at its effective accepted contract and separate history. Do not
 commit generated planning records or historical issue IDs into product code;
 product contracts and skill resources are distinct.
 
@@ -183,7 +188,9 @@ open, and report the verified partial transfer and required fresh authority.
 No invented lock or lease. Reconcile ambiguous acknowledgements and partial
 effects before retry; verify postconditions, semantic transfer, backlinks and
 affected graph.
-No duplicate writes or silent expansion of admitted work.
+No duplicate writes or silent expansion of admitted work. Reconcile active
+contract deltas with the actual execution owner before affected effects and
+acceptance; invalidate only dependent evidence. A proposed delta is not applied.
 
 ## Lifecycle and economics
 
