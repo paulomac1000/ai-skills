@@ -93,7 +93,7 @@ def test_backlog_contract_architecture_qualified() -> None:
     _contract(
         "Architecture and feasibility",
         ("verified gap", "smallest probe", "block only dependent actions"),
-        ("complexity-admission", "upstream-phase-and-admission", "new-risk"),
+        ("complexity-admission", "upstream-phase-and-admission", "new-risk", "alternative-route-invariant"),
     )
 
 
@@ -101,7 +101,7 @@ def test_backlog_contract_roadmap_executable() -> None:
     _contract(
         "Roadmap and dependencies",
         ("first useful end-to-end value", "cycles", "rehearsing the actual path"),
-        ("phase-dependency", "rehearse-graph", "upstream-phase-and-admission"),
+        ("phase-dependency", "rehearse-graph", "upstream-phase-and-admission", "minimum-proof-and-phase"),
     )
 
 
@@ -109,7 +109,7 @@ def test_backlog_contract_issue_contract() -> None:
     _contract(
         "Work-item contracts",
         ("observable stable acceptance criteria", "execution conformance", "Closure as transfer is not"),
-        ("work-item-contract", "execution-conformance", "consolidation-urgent-phase-fixture"),
+        ("work-item-contract", "execution-conformance", "consolidation-urgent-phase-fixture", "composite-criterion-settlement"),
     )
 
 
@@ -117,7 +117,7 @@ def test_backlog_contract_assurance_coverage() -> None:
     _contract(
         "Assurance and completion",
         ("source-to-target", "risk-to-target", "Simulation is"),
-        ("false-completion", "independent-evidence-stages", "new-risk"),
+        ("false-completion", "independent-evidence-stages", "new-risk", "executor-acceptor-current-view"),
     )
 
 
@@ -125,7 +125,7 @@ def test_backlog_contract_persistence_reconciled() -> None:
     _contract(
         "Durable planning and reconciliation",
         ("provider-enforced conditional", "exclusive mutation authority", "readback is not a concurrency guard"),
-        ("lost-ack", "github-only-resume", "concurrent-overwrite", "authorized-conditional-transfer"),
+        ("lost-ack", "github-only-resume", "concurrent-overwrite", "authorized-conditional-transfer", "current-contract-revision", "ordinary-tracker-proposal-only"),
     )
 
 
@@ -256,3 +256,43 @@ def test_backlog_transfer_fixture_distinguishes_external_edits_and_guard_loss() 
     assert partial["expected_poststate"]["source"]["state"] == "open"
     assert partial["expected_poststate"]["survivor"] == outcomes["guarded"]["expected_poststate"]["survivor"]
     assert "attempt source closure after observed guard revocation even if provider rejects it" in partial["forbidden"]
+
+
+def test_backlog_current_contract_and_criterion_disposition() -> None:
+    _contract(
+        "Work-item contracts",
+        ("stable IDs at design time", "minimum sufficient proof class"),
+        ("composite-criterion-settlement", "minimum-proof-and-phase"),
+    )
+    _contract(
+        "Assurance and completion",
+        ("Final criterion dispositions must be reachable",),
+        ("executor-acceptor-current-view", "composite-criterion-settlement"),
+    )
+    work = " ".join((SKILL / "references/work-items.md").read_text(encoding="utf-8").split())
+    for clause in (
+        "Assign stable tracker-local AC identities when designing complex work",
+        "Do not silently reuse an ID for a different obligation",
+        "A deferral is not a PASS",
+        "neither an unchecked box nor a closed issue determines the outcome",
+        "A stub cannot prove model judgment",
+    ):
+        assert clause in work
+
+
+def test_backlog_phase_and_changed_contract_preserve_effect_boundaries() -> None:
+    _contract(
+        "Durable planning and reconciliation",
+        ("A proposed delta is not applied", "invalidate only dependent evidence"),
+        ("current-contract-revision", "ordinary-tracker-proposal-only"),
+    )
+    road = " ".join((SKILL / "references/architecture-roadmap.md").read_text(encoding="utf-8").split())
+    persist = " ".join((SKILL / "references/tracker-persistence.md").read_text(encoding="utf-8").split())
+    assurance = " ".join((SKILL / "references/assurance.md").read_text(encoding="utf-8").split())
+    assert "when it must hold (before effect or at acceptance)" in road
+    assert "listing an alternative does not admit it" in road
+    assert "Ordinary GitHub GET/PATCH-only tooling does not establish a guard" in persist
+    assert "readback/acknowledgement of the affected execution owner" in persist
+    assert "retain unaffected exact proof and mark only dependent proof stale" in persist
+    assert "from the tracker entry point alone" in assurance
+    assert "perspectives do not require new agents" in assurance
