@@ -123,9 +123,13 @@ async def _run_session(
                 for tool in tools_result.tools
             ]
             tools_list_ok = len(tools_payload) > 0
-            schema_snapshot_digest = hashlib.sha256(
-                json.dumps(tools_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
-            ).hexdigest()
+            # The validator requires the scheme-prefixed form (sha256:<64 lowercase hex>).
+            schema_snapshot_digest = (
+                "sha256:"
+                + hashlib.sha256(
+                    json.dumps(tools_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                ).hexdigest()
+            )
             representative_invocation_ok = False
             target_tool = representative_tool or (tools_payload[0]["name"] if tools_payload else None)
             if target_tool:

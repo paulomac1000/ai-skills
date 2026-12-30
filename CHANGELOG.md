@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.38.1 - Unreleased
+
+### Fixed
+
+- mcp-server-architect: the canonical `mcp_exact_candidate_probe` now emits the scheme-prefixed `schema_snapshot_digest` (`sha256:<64 lowercase hex>`) required by `exact_candidate_acceptance.validate_exact_candidate`. Previously the producer wrote a bare digest while the validator required the `sha256:` prefix, so the canonical producer-to-validator path failed closed for every artifact. Added a regression that runs the real canonical producer against a real MCP stdio server and feeds the evidence through `machine_evidence`/`validate_exact_candidate`.
+
 ## 3.38.0 - Unreleased
 
 ### Added
