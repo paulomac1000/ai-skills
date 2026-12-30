@@ -198,3 +198,41 @@ def test_capture_contract_rejects_arbitrary_client_commands() -> None:
         parser,  # type: ignore[arg-type]
     )
     assert parser.errors == []
+
+
+FIXTURE_SERVER = ROOT / "tests/_probe_fixture_server.py"
+
+
+def test_canonical_producer_to_validator_path_emits_prefixed_schema_digest(tmp_path: Path) -> None:
+    """Run the real canonical producer and feed the evidence to the real validator.
+
+    The pinned-client version gate is covered by its own test; the repository
+    dev environment may carry a newer official ``mcp`` release, so this test
+    pins the version the producer records while exercising the actual
+    ``asyncio_run_probe`` session path against a real MCP stdio server.
+    """
+    module = _probe()
+    original_gate = module.verify_official_client
+    module.verify_official_client = lambda: ("mcp", "2.0.0")
+    try:
+        evidence = module.probe_exact_candidate(
+            [sys.executable, str(FIXTURE_SERVER)],
+            artifact_digest=DIGEST,
+            source_sha=SHA,
+            runtime_source_sha=SHA,
+            working_directory=tmp_path,
+            representative_tool="ping",
+            timeout_seconds=60,
+        )
+    finally:
+        module.verify_official_client = original_gate
+
+    assert evidence.schema_snapshot_digest.startswith("sha256:")
+    assert len(evidence.schema_snapshot_digest) == len("sha256:") + 64
+    # The real validator path must accept the producer's output end-to-end.
+    receipt = module._acceptance.machine_evidence(evidence)
+    assert receipt["schema_snapshot_digest"] == evidence.schema_snapshot_digest
+    assert receipt["sdk_revision"] == "mcp@2.0.0"
+    assert receipt["initialize_ok"] is True
+    assert receipt["tools_list_ok"] is True
+    assert receipt["representative_invocation_ok"] is True
